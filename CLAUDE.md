@@ -52,6 +52,11 @@
 
 提交为单行中文摘要（如 "知识库文件上传完成"、"rbac 模块基础功能完成"）。分支命名 `Feat_xxx`；PR 流程：Fork → 功能分支 → 提交 → 创建 PR。
 
+### 个人开发习惯（必须遵守）
+
+1. **文档生成后必须复核**：任何文档（PRD、设计文档、报告、方案等）生成后，先由 AI 自动审核——检查内容完整性、与代码/需求的一致性、错别字与逻辑错误；AI 审核完成并给出结论后，再交由我（用户）人工审核。两道关卡缺一不可，未经我审核确认的文档不视为定稿。
+2. **会话结束必须提交并推送**：每次会话结束前，将本次会话产生的所有项目产物（代码、文档、脚本、配置等 assets）提交到本地 git 仓库，并推送到远程仓库 `github`（remote 名 `github` → https://github.com/zhouzhengjeff/agent-master.git）。注意 `origin` 指向上游 Gitee 仓库（leifengyang/chenguang-agent-platform），**推送目标是 `github`，不是 `origin`**。
+
 ### 环境与配置
 
 - 复制 `.env.example` → `.env`；设置经 `BaseSettings` 加载，`core/config.py:get_settings()` 为 `lru_cache` 单例

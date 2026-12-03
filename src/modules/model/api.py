@@ -5,6 +5,10 @@ from src.core.base_schema import ResponseSchema, PageResult
 from src.core.deps import PageParams
 from src.modules.model.schema import ModelCreate, ModelUpdate, ModelRead
 from src.modules.model.service import ModelService
+# 路由 → 权限映射见 docs/design/plans/model-plan.md
+# 注意：model:set_default 是预留编码（PRD §19-11），"设默认模型"通过 is_default 字段
+# 随 POST/PUT 请求体完成，按 model:create / model:update 判定，不新增路由
+from src.core.security import require_permission
 
 router = APIRouter(prefix="/models", tags=["模型管理"])
 
@@ -13,7 +17,12 @@ def get_model_service(db: AsyncSession = Depends(get_db)) -> ModelService:
     return ModelService(db)
 
 
-@router.post("", response_model=ResponseSchema[ModelRead], summary="添加模型")
+@router.post(
+    "",
+    response_model=ResponseSchema[ModelRead],
+    summary="添加模型",
+    dependencies=[Depends(require_permission("model:create"))],
+)
 async def create_model(
     data: ModelCreate,
     svc: ModelService = Depends(get_model_service),
@@ -22,7 +31,12 @@ async def create_model(
     return ResponseSchema(data=result)
 
 
-@router.get("", response_model=ResponseSchema[PageResult[ModelRead]], summary="模型列表")
+@router.get(
+    "",
+    response_model=ResponseSchema[PageResult[ModelRead]],
+    summary="模型列表",
+    dependencies=[Depends(require_permission("model:read"))],
+)
 async def list_models(
     params: PageParams = Depends(),
     provider_id: int | None = Query(None, description="按供应商筛选"),
@@ -32,7 +46,12 @@ async def list_models(
     return ResponseSchema(data=page_result)
 
 
-@router.get("/{model_id}", response_model=ResponseSchema[ModelRead], summary="模型详情")
+@router.get(
+    "/{model_id}",
+    response_model=ResponseSchema[ModelRead],
+    summary="模型详情",
+    dependencies=[Depends(require_permission("model:read"))],
+)
 async def get_model(
     model_id: int,
     svc: ModelService = Depends(get_model_service),
@@ -41,7 +60,12 @@ async def get_model(
     return ResponseSchema(data=result)
 
 
-@router.put("/{model_id}", response_model=ResponseSchema[ModelRead], summary="更新模型")
+@router.put(
+    "/{model_id}",
+    response_model=ResponseSchema[ModelRead],
+    summary="更新模型",
+    dependencies=[Depends(require_permission("model:update"))],
+)
 async def update_model(
     model_id: int,
     data: ModelUpdate,
@@ -51,7 +75,12 @@ async def update_model(
     return ResponseSchema(data=result)
 
 
-@router.delete("/{model_id}", response_model=ResponseSchema, summary="删除模型")
+@router.delete(
+    "/{model_id}",
+    response_model=ResponseSchema,
+    summary="删除模型",
+    dependencies=[Depends(require_permission("model:delete"))],
+)
 async def delete_model(
     model_id: int,
     svc: ModelService = Depends(get_model_service),

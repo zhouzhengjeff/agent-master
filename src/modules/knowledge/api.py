@@ -13,6 +13,11 @@ from src.modules.knowledge.schema import (
 )
 from src.modules.knowledge.service import KnowledgeService
 from loguru import logger
+# 路由 → 权限映射见 docs/design/plans/knowledge-plan.md（PRD §19-9 子资源归属）：
+# 子资源列表/详情归 knowledge:read；retry 归 knowledge:reindex；
+# PUT /{kb}/config 与分段编辑归 knowledge:update；文档删除归 knowledge:delete
+from src.core.security import require_permission, CurrentUser
+
 router = APIRouter(prefix="/knowledge-bases", tags=["知识库管理"])
 
 
@@ -22,16 +27,28 @@ def get_knowledge_service(db: AsyncSession = Depends(get_db)) -> KnowledgeServic
 
 # ===== 知识库 CRUD =====
 
-@router.post("", response_model=ResponseSchema[KnowledgeBaseRead], summary="创建知识库")
+@router.post(
+    "",
+    response_model=ResponseSchema[KnowledgeBaseRead],
+    summary="创建知识库",
+    dependencies=[Depends(require_permission("knowledge:create"))],
+)
 async def create_kb(
     data: KnowledgeBaseCreate,
+    user: CurrentUser,
     svc: KnowledgeService = Depends(get_knowledge_service),
 ):
-    result = await svc.create_kb(data)
+    # 创建来源必须取自 token 身份（knowledge-plan Review Focus 5：created_by 不再恒为 None）
+    result = await svc.create_kb(data, current_user=str(user.id))
     return ResponseSchema(data=result)
 
 
-@router.get("", response_model=ResponseSchema[PageResult[KnowledgeBaseRead]], summary="知识库列表")
+@router.get(
+    "",
+    response_model=ResponseSchema[PageResult[KnowledgeBaseRead]],
+    summary="知识库列表",
+    dependencies=[Depends(require_permission("knowledge:read"))],
+)
 async def list_kbs(
     params: PageParams = Depends(),
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -40,7 +57,12 @@ async def list_kbs(
     return ResponseSchema(data=page_result)
 
 
-@router.get("/{kb_id}", response_model=ResponseSchema[KnowledgeBaseRead], summary="知识库详情")
+@router.get(
+    "/{kb_id}",
+    response_model=ResponseSchema[KnowledgeBaseRead],
+    summary="知识库详情",
+    dependencies=[Depends(require_permission("knowledge:read"))],
+)
 async def get_kb(
     kb_id: int,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -49,7 +71,12 @@ async def get_kb(
     return ResponseSchema(data=result)
 
 
-@router.put("/{kb_id}", response_model=ResponseSchema[KnowledgeBaseRead], summary="更新知识库")
+@router.put(
+    "/{kb_id}",
+    response_model=ResponseSchema[KnowledgeBaseRead],
+    summary="更新知识库",
+    dependencies=[Depends(require_permission("knowledge:update"))],
+)
 async def update_kb(
     kb_id: int, data: KnowledgeBaseUpdate,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -58,7 +85,12 @@ async def update_kb(
     return ResponseSchema(data=result)
 
 
-@router.put("/{kb_id}/config", response_model=ResponseSchema[KnowledgeBaseRead], summary="更新分段/检索配置")
+@router.put(
+    "/{kb_id}/config",
+    response_model=ResponseSchema[KnowledgeBaseRead],
+    summary="更新分段/检索配置",
+    dependencies=[Depends(require_permission("knowledge:update"))],
+)
 async def update_kb_config(
     kb_id: int, data: KnowledgeBaseConfigUpdate,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -67,7 +99,12 @@ async def update_kb_config(
     return ResponseSchema(data=result)
 
 
-@router.delete("/{kb_id}", response_model=ResponseSchema, summary="删除知识库")
+@router.delete(
+    "/{kb_id}",
+    response_model=ResponseSchema,
+    summary="删除知识库",
+    dependencies=[Depends(require_permission("knowledge:delete"))],
+)
 async def delete_kb(
     kb_id: int,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -78,7 +115,12 @@ async def delete_kb(
 
 # ===== 文档管理 =====
 
-@router.post("/{kb_id}/documents", response_model=ResponseSchema[DocumentRead], summary="上传文档")
+@router.post(
+    "/{kb_id}/documents",
+    response_model=ResponseSchema[DocumentRead],
+    summary="上传文档",
+    dependencies=[Depends(require_permission("knowledge:upload"))],
+)
 async def upload_document(
     kb_id: int,
     background_tasks: BackgroundTasks,
@@ -99,7 +141,12 @@ async def upload_document(
     return ResponseSchema(data=resp)
 
 
-@router.get("/{kb_id}/documents", response_model=ResponseSchema[PageResult[DocumentRead]], summary="文档列表")
+@router.get(
+    "/{kb_id}/documents",
+    response_model=ResponseSchema[PageResult[DocumentRead]],
+    summary="文档列表",
+    dependencies=[Depends(require_permission("knowledge:read"))],
+)
 async def list_documents(
     kb_id: int,
     params: PageParams = Depends(),
@@ -109,7 +156,12 @@ async def list_documents(
     return ResponseSchema(data=page_result)
 
 
-@router.delete("/{kb_id}/documents/{doc_id}", response_model=ResponseSchema, summary="删除文档")
+@router.delete(
+    "/{kb_id}/documents/{doc_id}",
+    response_model=ResponseSchema,
+    summary="删除文档",
+    dependencies=[Depends(require_permission("knowledge:delete"))],
+)
 async def delete_document(
     kb_id: int, doc_id: int,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -118,7 +170,12 @@ async def delete_document(
     return ResponseSchema(message="删除成功")
 
 
-@router.post("/{kb_id}/documents/{doc_id}/retry", response_model=ResponseSchema[DocumentRead], summary="重试失败文档")
+@router.post(
+    "/{kb_id}/documents/{doc_id}/retry",
+    response_model=ResponseSchema[DocumentRead],
+    summary="重试失败文档",
+    dependencies=[Depends(require_permission("knowledge:reindex"))],
+)
 async def retry_document(
     kb_id: int, doc_id: int,
     background_tasks: BackgroundTasks,
@@ -128,7 +185,12 @@ async def retry_document(
     return ResponseSchema(data=result)
 
 
-@router.get("/{kb_id}/documents/{doc_id}/segments", response_model=ResponseSchema[PageResult[SegmentRead]], summary="文档分段列表")
+@router.get(
+    "/{kb_id}/documents/{doc_id}/segments",
+    response_model=ResponseSchema[PageResult[SegmentRead]],
+    summary="文档分段列表",
+    dependencies=[Depends(require_permission("knowledge:read"))],
+)
 async def list_document_segments(
     kb_id: int, doc_id: int,
     params: PageParams = Depends(),
@@ -140,7 +202,12 @@ async def list_document_segments(
 
 # ===== 分段管理 =====
 
-@router.get("/{kb_id}/segments", response_model=ResponseSchema[PageResult[SegmentRead]], summary="分段列表")
+@router.get(
+    "/{kb_id}/segments",
+    response_model=ResponseSchema[PageResult[SegmentRead]],
+    summary="分段列表",
+    dependencies=[Depends(require_permission("knowledge:read"))],
+)
 async def list_segments(
     kb_id: int,
     params: PageParams = Depends(),
@@ -150,7 +217,12 @@ async def list_segments(
     return ResponseSchema(data=page_result)
 
 
-@router.put("/{kb_id}/segments/{seg_id}", response_model=ResponseSchema[SegmentRead], summary="编辑分段")
+@router.put(
+    "/{kb_id}/segments/{seg_id}",
+    response_model=ResponseSchema[SegmentRead],
+    summary="编辑分段",
+    dependencies=[Depends(require_permission("knowledge:update"))],
+)
 async def update_segment(
     kb_id: int, seg_id: int, data: SegmentUpdate,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -159,7 +231,12 @@ async def update_segment(
     return ResponseSchema(data=result)
 
 
-@router.delete("/{kb_id}/segments/{seg_id}", response_model=ResponseSchema, summary="删除分段")
+@router.delete(
+    "/{kb_id}/segments/{seg_id}",
+    response_model=ResponseSchema,
+    summary="删除分段",
+    dependencies=[Depends(require_permission("knowledge:delete"))],
+)
 async def delete_segment(
     kb_id: int, seg_id: int,
     svc: KnowledgeService = Depends(get_knowledge_service),
@@ -168,7 +245,12 @@ async def delete_segment(
     return ResponseSchema(message="删除成功")
 
 
-@router.post("/{kb_id}/retrieval-test", response_model=ResponseSchema[list[RetrievalTestResult]], summary="检索测试")
+@router.post(
+    "/{kb_id}/retrieval-test",
+    response_model=ResponseSchema[list[RetrievalTestResult]],
+    summary="检索测试",
+    dependencies=[Depends(require_permission("knowledge:retrieval_test"))],
+)
 async def retrieval_test(
     kb_id: int, data: RetrievalTestRequest,
     svc: KnowledgeService = Depends(get_knowledge_service),

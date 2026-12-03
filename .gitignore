@@ -153,3 +153,5 @@ logs/
 debug.log
 chenguang.db
 chenguang.db-journal
+test_chenguang.db
+test_chenguang.db-journal

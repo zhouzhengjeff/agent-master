@@ -8,6 +8,9 @@ from src.modules.prompt.schema import (
     PromptVersionRead, PublishRequest, RollbackRequest,
 )
 from src.modules.prompt.service import PromptService
+# 路由 → 权限映射见 docs/design/plans/prompt-plan.md
+# 版本列表归 prompt:read（§19-9 子资源归属）；prompt:test 是预留编码（§19-11），无路由
+from src.core.security import require_permission
 
 router = APIRouter(prefix="/prompts", tags=["Prompt管理"])
 
@@ -16,7 +19,12 @@ def get_prompt_service(db: AsyncSession = Depends(get_db)) -> PromptService:
     return PromptService(db)
 
 
-@router.post("", response_model=ResponseSchema[PromptRead], summary="创建Prompt")
+@router.post(
+    "",
+    response_model=ResponseSchema[PromptRead],
+    summary="创建Prompt",
+    dependencies=[Depends(require_permission("prompt:create"))],
+)
 async def create_prompt(
     data: PromptCreate,
     svc: PromptService = Depends(get_prompt_service),
@@ -25,7 +33,12 @@ async def create_prompt(
     return ResponseSchema(data=result)
 
 
-@router.get("", response_model=ResponseSchema[PageResult[PromptRead]], summary="Prompt列表")
+@router.get(
+    "",
+    response_model=ResponseSchema[PageResult[PromptRead]],
+    summary="Prompt列表",
+    dependencies=[Depends(require_permission("prompt:read"))],
+)
 async def list_prompts(
     params: PageParams = Depends(),
     svc: PromptService = Depends(get_prompt_service),
@@ -34,7 +47,12 @@ async def list_prompts(
     return ResponseSchema(data=page_result)
 
 
-@router.get("/{prompt_id}", response_model=ResponseSchema[PromptRead], summary="Prompt详情")
+@router.get(
+    "/{prompt_id}",
+    response_model=ResponseSchema[PromptRead],
+    summary="Prompt详情",
+    dependencies=[Depends(require_permission("prompt:read"))],
+)
 async def get_prompt(
     prompt_id: int,
     svc: PromptService = Depends(get_prompt_service),
@@ -43,7 +61,12 @@ async def get_prompt(
     return ResponseSchema(data=result)
 
 
-@router.put("/{prompt_id}", response_model=ResponseSchema[PromptRead], summary="更新Prompt")
+@router.put(
+    "/{prompt_id}",
+    response_model=ResponseSchema[PromptRead],
+    summary="更新Prompt",
+    dependencies=[Depends(require_permission("prompt:update"))],
+)
 async def update_prompt(
     prompt_id: int,
     data: PromptUpdate,
@@ -53,7 +76,12 @@ async def update_prompt(
     return ResponseSchema(data=result)
 
 
-@router.delete("/{prompt_id}", response_model=ResponseSchema, summary="删除Prompt")
+@router.delete(
+    "/{prompt_id}",
+    response_model=ResponseSchema,
+    summary="删除Prompt",
+    dependencies=[Depends(require_permission("prompt:delete"))],
+)
 async def delete_prompt(
     prompt_id: int,
     svc: PromptService = Depends(get_prompt_service),
@@ -62,7 +90,12 @@ async def delete_prompt(
     return ResponseSchema(message="删除成功")
 
 
-@router.post("/{prompt_id}/publish", response_model=ResponseSchema[PromptRead], summary="发布新版本")
+@router.post(
+    "/{prompt_id}/publish",
+    response_model=ResponseSchema[PromptRead],
+    summary="发布新版本",
+    dependencies=[Depends(require_permission("prompt:publish"))],
+)
 async def publish_prompt(
     prompt_id: int,
     data: PublishRequest,
@@ -72,7 +105,12 @@ async def publish_prompt(
     return ResponseSchema(data=result)
 
 
-@router.get("/{prompt_id}/versions", response_model=ResponseSchema[list[PromptVersionRead]], summary="版本列表")
+@router.get(
+    "/{prompt_id}/versions",
+    response_model=ResponseSchema[list[PromptVersionRead]],
+    summary="版本列表",
+    dependencies=[Depends(require_permission("prompt:read"))],
+)
 async def get_versions(
     prompt_id: int,
     svc: PromptService = Depends(get_prompt_service),
@@ -81,7 +119,12 @@ async def get_versions(
     return ResponseSchema(data=results)
 
 
-@router.post("/{prompt_id}/rollback", response_model=ResponseSchema[PromptRead], summary="回滚版本")
+@router.post(
+    "/{prompt_id}/rollback",
+    response_model=ResponseSchema[PromptRead],
+    summary="回滚版本",
+    dependencies=[Depends(require_permission("prompt:rollback"))],
+)
 async def rollback_prompt(
     prompt_id: int,
     data: RollbackRequest,

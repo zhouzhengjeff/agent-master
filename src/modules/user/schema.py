@@ -7,6 +7,9 @@ class UserCreate(BaseModel):
     username: str
     email: EmailStr
     password: str
+    # 可选角色分配（PRD §8.2）：不传则默认绑定内置 viewer（§19-1）。
+    # 注意：请求体不接受 is_superuser 字段（R7——本版不提供超管授予接口）。
+    role_ids: list[int] | None = None
 
 
 class UserRead(BaseModel):

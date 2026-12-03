@@ -19,9 +19,15 @@ def test_verify_jwt():
     assert payload2["username"] == "leifengyang"
 
 def test_my_token():
-    token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsInVzZXJuYW1lIjoibGVpZmVuZ3lhbmciLCJlbWFpbCI6ImxmeUBleGFtcGxlLmNvbSIsImV4cCI6MTc3Mzc1NDkyNiwiaWF0IjoxNzczNzUzMTI2fQ.h4haBMTRcL7TntSMNOjGSaMy_sL8ugPmxk3DJYiGlrw"
-    payload = verify_jwt(token)
-    print(f"payload: {payload}")
-    assert payload is not None
-    assert payload["sub"] == 2
+    # 原用例使用硬编码 token，其 exp 已随时间过期（2026-03-17）；
+    # 改为动态构造合法 token 验证 verify_jwt 的解析语义。
+    # 注意：PyJWT 2.10+ 要求 sub 声明必须是字符串（RFC 7519），
+    # int 型 sub 会在 decode 时抛 InvalidSubjectError → "非法token"。
+    payload = {"sub": "2", "username": "leifengyang", "email": "lfy@example.com"}
+    token = encode_jwt(payload)
+    payload2 = verify_jwt(token)
+    print(f"payload: {payload2}")
+    assert payload2 is not None
+    assert payload2["sub"] == "2"
+    assert payload2["username"] == "leifengyang"
 

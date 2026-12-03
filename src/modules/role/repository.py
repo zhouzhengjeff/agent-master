@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.base_repository import BaseRepository
 from src.modules.role.model import Role
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 class RoleRepository(BaseRepository[Role]):
     SEARCH_FIELDS = ['name', 'code']
@@ -12,6 +13,16 @@ class RoleRepository(BaseRepository[Role]):
     async def get_by_code(self, code: str) -> Role | None:
         # 根据 code 查询角色
         stmt = select(Role).where(Role.code == code)
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_with_permissions(self, role_id: int) -> Role | None:
+        """显式预加载 permissions 的角色查询（避免异步会话下的同步懒加载）"""
+        stmt = (
+            select(Role)
+            .options(selectinload(Role.permissions))
+            .where(Role.id == role_id)
+        )
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()
 

@@ -16,10 +16,11 @@ from src.modules.user.model import User
 # 记录声明的权限点（供一致性测试使用）
 DECLARED_PERMISSIONS: Set[str] = set()
 
-# 公开路由白名单（免登录，PRD §8.1-①）
+# 公开路由白名单（免登录，PRD §8.1-①；POST /captcha 归公开见 rbac-core-plan Task 6）
 PUBLIC_ROUTES: Set[tuple[str, str]] = {
     ("GET", "/health"),
     ("GET", "/api/v1/captcha"),
+    ("POST", "/api/v1/captcha"),
     ("POST", "/api/v1/auth/login"),
 }
 

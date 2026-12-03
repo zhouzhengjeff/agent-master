@@ -1,6 +1,6 @@
 import asyncio
 from datetime import datetime
-from sqlalchemy import func, select, insert as sa_insert
+from sqlalchemy import func, select, insert as sa_insert, delete as sa_delete
 
 from src.core.base_model import Base
 from src.infra.database import AsyncSessionLocal, engine
@@ -24,26 +24,42 @@ import src.modules.tool.model  # noqa: F401
 import src.modules.agent.model  # noqa: F401
 
 ROLE_DEFS = [
-    ("admin", "管理员", "系统管理员,拥有全部权限"),
-    ("operator", "运营人员", "日常业务操作人员"),
+    # (code, name, description, is_builtin) — PRD §6.1 内置三角色
+    ("admin", "管理员", "系统所有者，拥有全部模块的通配权限", True),
+    ("operator", "运营人员", "日常业务操作人员，持有 6 个业务模块通配权限", True),
+    ("viewer", "只读访客", "观摩/审计视角，仅持有全部模块的 read 权限", True),
 ]
 
-PERM_DEFS = [
-    ("user:list", "查看用户", "用户列表与详情查询"),
-    ("user:create", "创建用户", ""),
-    ("user:update", "修改用户", ""),
-    ("user:delete", "删除用户", ""),
-    ("role:list", "查看角色", ""),
-    ("role:assign", "分配角色", ""),
-    ("permission:list", "查看权限", ""),
-    ("agent:*", "Agent管理", "Agent 的增删改查与版本管理"),
-    ("model:*", "模型管理", ""),
-    ("prompt:*", "Prompt管理", ""),
-    ("knowledge:*", "知识库管理", ""),
-    ("tool:*", "工具管理", ""),
-]
+# 旧版种子权限编码（PRD §8.5：换血时仅允许删除这些已知旧编码及其绑定，
+# 不在此清单内的自定义权限一律保留）
+OLD_PERM_CODES: frozenset[str] = frozenset({
+    "user:list",
+    "role:list",
+    "role:assign",
+    "permission:list",
+    "agent:*",      # 旧通配行与新目录的 agent:* 同名 → upsert 更新，不删除
+    "model:*",
+    "prompt:*",
+    "knowledge:*",
+    "tool:*",
+})
+# 真正需要从库中删除的旧编码：4 个旧显式编码。
+# 5 个旧 "模块:*" 与新目录通配编码同名，由 upsert 更新 name/description，不在删除之列。
+DELETABLE_OLD_CODES: frozenset[str] = frozenset({
+    "user:list", "role:list", "role:assign", "permission:list",
+})
 
 ADMIN_CREDENTIALS = ("admin", "123456", "admin@example.com")
+
+# 内置角色 → 权限绑定矩阵（PRD §7.3 / §7.4 存储形式）
+BUILTIN_ROLE_MATRIX: dict[str, list[str]] = {
+    # admin：存 9 个 模块:* 通配行
+    "admin": [f"{m}:*" for m in ("user", "role", "permission", "provider", "model", "prompt", "knowledge", "tool", "agent")],
+    # operator：存 6 个业务模块通配行（无任何系统管理权限）
+    "operator": [f"{m}:*" for m in ("provider", "model", "prompt", "knowledge", "tool", "agent")],
+    # viewer：存 9 个显式 模块:read 行（不含通配）
+    "viewer": [f"{m}:read" for m in ("user", "role", "permission", "provider", "model", "prompt", "knowledge", "tool", "agent")],
+}
 
 
 # ==================== 业务演示数据 ====================
@@ -456,41 +472,115 @@ async def _count(db, model) -> int:
 
 
 async def seed_auth(db) -> None:
-    """初始化用户/角色/权限"""
-    if await _count(db, User):
-        return
+    """初始化用户/角色/权限（幂等换血版，PRD §8.5 / §10 / seed-data-plan）
+
+    - 权限：按 PERMISSION_CATALOG 全目录 upsert（存在则更新 name/description）
+    - 旧编码：仅删除 DELETABLE_OLD_CODES 4 个已知旧编码及其 role_permissions 绑定；
+      目录外自定义权限一律保留（§8.5-2 不可妥协）
+    - 角色：按 code upsert 三个内置角色（is_builtin=True）
+    - 绑定：仅对三个内置角色按 §7.4 存储形式重建；自定义角色绑定不重建
+    - 演示账号：按 username upsert；admin 已存在则只确保 is_superuser 与 admin 角色绑定，不重置密码
+    """
+    from src.core.permissions import PERMISSION_CATALOG
+
+    # ---------- 1. 权限目录 upsert ----------
+    existing_perms = (await db.execute(select(Permission))).scalars().all()
+    perm_by_code = {p.code: p for p in existing_perms}
+
+    for code, (name, desc) in PERMISSION_CATALOG.items():
+        if code in perm_by_code:
+            row = perm_by_code[code]
+            row.name = name
+            row.description = desc or None
+        else:
+            row = Permission(code=code, name=name, description=desc or None)
+            db.add(row)
+            perm_by_code[code] = row
+    await db.flush()
+
+    # ---------- 2. 旧编码定向清理（先删绑定行再删权限行） ----------
+    deletable = [perm_by_code[c] for c in DELETABLE_OLD_CODES if c in perm_by_code]
+    for row in deletable:
+        await db.execute(
+            sa_delete(role_permissions).where(role_permissions.c.permission_id == row.id)
+        )
+        await db.delete(row)
+        perm_by_code.pop(row.code, None)
+    if deletable:
+        await db.flush()
+
+    # ---------- 3. 角色 upsert（含 is_builtin） ----------
     roles: dict[str, Role] = {}
-    for code, name, desc in ROLE_DEFS:
-        role = Role(code=code, name=name, description=desc)
-        db.add(role)
+    for code, name, desc, is_builtin in ROLE_DEFS:
+        role = (await db.execute(select(Role).where(Role.code == code))).scalar_one_or_none()
+        if role:
+            role.name = name
+            role.description = desc
+            role.is_builtin = is_builtin
+        else:
+            role = Role(code=code, name=name, description=desc, is_builtin=is_builtin)
+            db.add(role)
         roles[code] = role
     await db.flush()
 
-    for code, name, desc in PERM_DEFS:
-        db.add(Permission(code=code, name=name, description=desc or None))
+    # ---------- 4. 内置角色绑定重建（仅三个内置角色） ----------
+    for code, wanted_codes in BUILTIN_ROLE_MATRIX.items():
+        role = roles[code]
+        perm_ids = []
+        for pc in wanted_codes:
+            row = perm_by_code.get(pc)
+            if row is None:
+                raise RuntimeError(f"权限目录缺少编码 {pc}，种子数据无法绑定")
+            perm_ids.append(row.id)
+        await db.execute(sa_delete(role_permissions).where(role_permissions.c.role_id == role.id))
+        for pid in perm_ids:
+            await db.execute(
+                sa_insert(role_permissions).values(role_id=role.id, permission_id=pid)
+            )
     await db.flush()
 
-    viewer_perms = {"user:list", "role:list", "permission:list"}
-    perm_rows = (await db.execute(select(Permission.code, Permission.id))).all()
-    perm_id_map = {row[0]: row[1] for row in perm_rows}
-    for code, name, _ in ROLE_DEFS:
-        rid = roles[code].id
-        for pcode, _, _ in PERM_DEFS:
-            if code == "admin" or pcode in viewer_perms:
-                pid = perm_id_map[pcode]
-                await db.execute(sa_insert(role_permissions).values(role_id=rid, permission_id=pid))
+    # ---------- 5. 演示账号 upsert ----------
+    # 注意：异步会话中禁止触碰 user.roles（relationship 懒加载会触发 MissingGreenlet），
+    # 角色绑定一律通过 user_roles 关联表直插（与原实现一致）
+    demo_accounts = [
+        ("admin", True, "admin"),
+        ("operator", False, "operator"),
+        ("viewer", False, "viewer"),
+    ]
+    for username, is_superuser, role_code in demo_accounts:
+        user = (await db.execute(select(User).where(User.username == username))).scalar_one_or_none()
+        if user is None:
+            user = User(
+                username=username,
+                email=f"{username}@example.com",
+                hashed_password=hash_password("123456"),
+                is_active=True,
+                is_superuser=is_superuser,
+            )
+            db.add(user)
+            await db.flush()
+        elif username == "admin":
+            # 既有 admin 不换号：只确保超管标记，不重置密码
+            user.is_superuser = True
+            await db.flush()
 
-    username, password, email = ADMIN_CREDENTIALS
-    admin_user = User(
-        username=username,
-        email=email,
-        hashed_password=hash_password(password),
-        is_superuser=True,
+        # 确保"角色绑定中包含同名角色"（追加而非整体替换，保留既有其它绑定）
+        bound = (await db.execute(
+            select(user_roles.c.role_id).where(
+                user_roles.c.user_id == user.id,
+                user_roles.c.role_id == roles[role_code].id,
+            )
+        )).scalar_one_or_none()
+        if bound is None:
+            await db.execute(
+                sa_insert(user_roles).values(user_id=user.id, role_id=roles[role_code].id)
+            )
+    await db.flush()
+
+    print(
+        f"[auth] 权限目录 {len(PERMISSION_CATALOG)} 条（清理旧编码 {len(deletable)} 条），"
+        f"内置角色 {len(ROLE_DEFS)} 个，演示账号 {len(demo_accounts)} 个"
     )
-    db.add(admin_user)
-    await db.flush()
-    await db.execute(sa_insert(user_roles).values(user_id=admin_user.id, role_id=roles["admin"].id))
-    print(f"[auth] 创建用户 [{username}/{password}], 角色 {len(ROLE_DEFS)}, 权限 {len(PERM_DEFS)}")
 
 
 async def seed_providers_and_models(db) -> None:

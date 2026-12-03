@@ -3,7 +3,6 @@ import { Search, Plus, Edit, Trash2, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -68,7 +67,7 @@ function PermissionFormDialog({ open, perm, onClose, onSaved }: {
     setLoading(true); setError('')
     try {
       if (USE_MOCK) {
-        if (perm) await mockSystemService.updatePermission(String(perm.id), { name: form.name, description: form.description || undefined })
+        if (perm) await mockSystemService.updatePermission(perm.id as unknown as number, { name: form.name, description: form.description || undefined })
         else await mockSystemService.createPermission({ code: form.code, name: form.name, description: form.description || undefined })
       } else {
         if (perm) await apiSystemService.updatePermission(perm.id, { name: form.name, description: form.description || undefined })
@@ -138,8 +137,8 @@ export default function SystemPermissions() {
     try {
       if (USE_MOCK) {
         const res = await mockSystemService.getPermissionsPaged({ page, pageSize: PAGE_SIZE, keyword: search || undefined })
-        setPerms(res.data as BackendPermission[])
-        setTotal(res.total)
+        setPerms(res.data.items)
+        setTotal(res.data.total)
       } else {
         const res = await apiSystemService.searchPermissions({ page, page_size: PAGE_SIZE, keyword: search || undefined })
         setPerms(res.items)
@@ -156,8 +155,8 @@ export default function SystemPermissions() {
   const handleDelete = async () => {
     if (!deleteTarget) return
     try {
-      if (USE_MOCK) await mockSystemService.deletePermission(String(deleteTarget.id))
-      else await apiSystemService.deletePermission(deleteTarget.id)
+      if (USE_MOCK) await mockSystemService.deletePermission(deleteTarget.id as unknown as number)
+      else await apiSystemService.deletePermission(deleteTarget.id as number)
       load()
     } catch (err) { console.error(err) }
     finally { setDeleteOpen(false); setDeleteTarget(null) }

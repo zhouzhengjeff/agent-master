@@ -10,11 +10,17 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { promptService } from '@/services/prompt';
 import type { PromptRead } from '@/services/prompt';
 import Pagination from '@/components/Pagination';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const PAGE_SIZE = 5;
 
 export default function PromptList() {
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions();
+  const canCreate = hasPermission('prompt:create');
+  const canUpdate = hasPermission('prompt:update');
+  const canDelete = hasPermission('prompt:delete');
+  const canPublish = hasPermission('prompt:publish');
   const [prompts, setPrompts] = useState<PromptRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -81,9 +87,11 @@ export default function PromptList() {
           <h1 className="text-3xl font-bold">Prompt管理</h1>
           <p className="text-muted-foreground mt-1">管理和优化提示词模板</p>
         </div>
+        {canCreate && (
         <Button onClick={() => navigate('/prompts/create')}>
           <Plus className="h-4 w-4 mr-2" />创建Prompt
         </Button>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -149,20 +157,24 @@ export default function PromptList() {
                   <TableCell>{getStatusBadge(prompt.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {prompt.status === 'draft' && (
+                      {prompt.status === 'draft' && canPublish && (
                         <Button variant="ghost" size="sm" onClick={() => handlePublish(prompt.id)}>
                           <BookOpen className="h-4 w-4" />
                         </Button>
                       )}
+                      {canUpdate && (
                       <Button variant="ghost" size="sm" onClick={() => navigate(`/prompts/${prompt.id}/edit`)}>
                         <Edit className="h-4 w-4" />
                       </Button>
+                      )}
                       <Button variant="ghost" size="sm" onClick={() => navigate(`/prompts/${prompt.id}/versions`)}>
                         版本
                       </Button>
+                      {canDelete && (
                       <Button variant="ghost" size="sm" onClick={() => { setPromptToDelete(prompt.id); setDeleteDialogOpen(true); }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

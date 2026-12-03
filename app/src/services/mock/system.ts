@@ -37,10 +37,15 @@ export const mockSystemService = {
     const end = start + pageSize;
 
     return {
-      data: filtered.slice(start, end),
-      total: filtered.length,
-      page,
-      pageSize,
+      code: 0,
+      message: 'success',
+      data: {
+        items: filtered.slice(start, end),
+        total: filtered.length,
+        page,
+        pageSize,
+        totalPages: Math.ceil(filtered.length / pageSize),
+      }
     };
   },
 
@@ -70,7 +75,7 @@ export const mockSystemService = {
     return { ...user, ...data };
   },
 
-  async deleteUser(id: string): Promise<void> {
+  async deleteUser(_id: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
 
@@ -92,7 +97,17 @@ export const mockSystemService = {
     const page = params?.page || 1;
     const pageSize = params?.pageSize || 10;
     const start = (page - 1) * pageSize;
-    return { data: filtered.slice(start, start + pageSize), total: filtered.length, page, pageSize };
+    return {
+      code: 0,
+      message: 'success',
+      data: {
+        items: filtered.slice(start, start + pageSize),
+        total: filtered.length,
+        page,
+        pageSize,
+        totalPages: Math.ceil(filtered.length / pageSize),
+      }
+    };
   },
 
   async getRole(id: string): Promise<Role> {
@@ -117,11 +132,31 @@ export const mockSystemService = {
 
   async updateRole(id: string, data: Partial<Role>): Promise<Role> {
     const role = await this.getRole(id);
+    // R2：内置 admin 角色不可修改（PRD §7.5）
+    if (role.name === 'admin') throw new Error('内置管理员角色受保护，不可修改');
     return { ...role, ...data, updatedAt: new Date().toISOString() };
   },
 
   async deleteRole(id: string): Promise<void> {
+    const role = mockRoles.find((r) => r.id === id);
+    // R2：内置 admin 角色不可删除（PRD §7.5 / 验收 A8）
+    if (role?.name === 'admin') throw new Error('内置管理员角色受保护，无法删除');
     await new Promise((resolve) => setTimeout(resolve, 500));
+  },
+
+  async assignRolePermissions(roleId: string, permissionCodes: string[]): Promise<Role> {
+    const role = await this.getRole(roleId);
+    if (role.name === 'admin') throw new Error('内置管理员角色权限不可修改');
+    role.permissions = permissionCodes;
+    role.updatedAt = new Date().toISOString();
+    return role;
+  },
+
+  /** 给用户分配角色（Mock：内置 admin 角色仅超级管理员可授予，R3） */
+  async assignUserRoles(userId: string, roleCodes: string[]): Promise<User> {
+    const user = await this.getUser(userId);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return { ...user, role: roleCodes[0] ?? 'viewer' };
   },
 
   // API密钥管理
@@ -142,10 +177,15 @@ export const mockSystemService = {
     const end = start + pageSize;
 
     return {
-      data: filtered.slice(start, end),
-      total: filtered.length,
-      page,
-      pageSize,
+      code: 0,
+      message: 'success',
+      data: {
+        items: filtered.slice(start, end),
+        total: filtered.length,
+        page,
+        pageSize,
+        totalPages: Math.ceil(filtered.length / pageSize),
+      }
     };
   },
 
@@ -164,7 +204,7 @@ export const mockSystemService = {
     return newKey;
   },
 
-  async deleteApiKey(id: string): Promise<void> {
+  async deleteApiKey(_id: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
 
@@ -193,10 +233,15 @@ export const mockSystemService = {
     const end = start + pageSize;
 
     return {
-      data: filtered.slice(start, end),
-      total: filtered.length,
-      page,
-      pageSize,
+      code: 0,
+      message: 'success',
+      data: {
+        items: filtered.slice(start, end),
+        total: filtered.length,
+        page,
+        pageSize,
+        totalPages: Math.ceil(filtered.length / pageSize),
+      }
     };
   },
 
@@ -218,11 +263,11 @@ export const mockSystemService = {
     return filtered;
   },
 
-  async acknowledgeAlert(id: string): Promise<void> {
+  async acknowledgeAlert(_id: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
 
-  async resolveAlert(id: string): Promise<void> {
+  async resolveAlert(_id: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
 
@@ -237,7 +282,7 @@ export const mockSystemService = {
   },
 
   // 权限管理
-  async getPermissions(): Promise<{ id: string; code: string; name: string; description: string | null }[]> {
+  async getPermissions(): Promise<{ id: number; code: string; name: string; description: string | null }[]> {
     return mockPermissions;
   },
 
@@ -252,22 +297,37 @@ export const mockSystemService = {
     const page = params?.page || 1;
     const pageSize = params?.pageSize || 10;
     const start = (page - 1) * pageSize;
-    return { data: filtered.slice(start, start + pageSize), total: filtered.length, page, pageSize };
+    return {
+      code: 0,
+      message: 'success',
+      data: {
+        items: filtered.slice(start, start + pageSize),
+        total: filtered.length,
+        page,
+        pageSize,
+        totalPages: Math.ceil(filtered.length / pageSize),
+      }
+    };
   },
 
   async createPermission(data: { code: string; name: string; description?: string }) {
     await new Promise(r => setTimeout(r, 300));
-    return { id: `perm-${Date.now()}`, code: data.code, name: data.name, description: data.description || null };
+    return {
+      id: mockPermissions.length + 1,
+      code: data.code,
+      name: data.name,
+      description: data.description ?? null,
+    };
   },
 
-  async updatePermission(id: string, data: { name?: string; description?: string }) {
+  async updatePermission(id: number, data: { name?: string; description?: string }) {
     await new Promise(r => setTimeout(r, 300));
     const perm = mockPermissions.find(p => p.id === id);
     if (!perm) throw new Error('权限不存在');
     return { ...perm, ...data };
   },
 
-  async deletePermission(id: string): Promise<void> {
+  async deletePermission(_id: number): Promise<void> {
     await new Promise(r => setTimeout(r, 300));
   },
 };

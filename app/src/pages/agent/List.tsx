@@ -10,11 +10,17 @@ import { Plus, Search, Play, Pause, Settings, Trash2, Bot, Activity } from 'luci
 import { agentService } from '@/services/agent'
 import type { AgentRead } from '@/services/agent'
 import Pagination from '@/components/Pagination'
+import { usePermissions } from '@/hooks/usePermissions'
 
 const PAGE_SIZE = 5
 
 export default function AgentList() {
   const navigate = useNavigate()
+  const { hasPermission } = usePermissions()
+  // 按钮级权限（PRD §9.4）：启停/编辑归 agent:update，删除归 agent:delete
+  const canCreate = hasPermission('agent:create')
+  const canUpdate = hasPermission('agent:update')
+  const canDelete = hasPermission('agent:delete')
   const [agents, setAgents] = useState<AgentRead[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -90,9 +96,11 @@ export default function AgentList() {
           <h2 className="text-3xl font-bold tracking-tight">Agent管理</h2>
           <p className="text-muted-foreground">创建和管理智能Agent</p>
         </div>
+        {canCreate && (
         <Button onClick={() => navigate('/agents/create')}>
           <Plus className="mr-2 h-4 w-4" />新建Agent
         </Button>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -138,14 +146,14 @@ export default function AgentList() {
                 <TableHead>成功率</TableHead>
                 <TableHead>调用量(7天)</TableHead>
                 <TableHead>版本</TableHead>
-                <TableHead className="text-right">操作</TableHead>
+                {(canUpdate || canDelete) && <TableHead className="text-right">操作</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={7} className="text-center">加载中...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={canUpdate || canDelete ? 7 : 6} className="text-center">加载中...</TableCell></TableRow>
               ) : agents.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center">暂无数据</TableCell></TableRow>
+                <TableRow><TableCell colSpan={canUpdate || canDelete ? 7 : 6} className="text-center">暂无数据</TableCell></TableRow>
               ) : agents.map((agent) => (
                 <TableRow key={agent.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/agents/${agent.id}`)}>
                   <TableCell>
@@ -160,17 +168,25 @@ export default function AgentList() {
                   <TableCell>{agent.call_count_7d.toLocaleString()}</TableCell>
                   <TableCell>{agent.version}</TableCell>
                   <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    {(canUpdate || canDelete) && (
                     <div className="flex justify-end gap-2">
+                      {canUpdate && (
                       <Button variant="ghost" size="icon" onClick={() => handleToggleStatus(agent)}>
                         {agent.status === 'active' ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                       </Button>
+                      )}
+                      {canUpdate && (
                       <Button variant="ghost" size="icon" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
                         <Settings className="h-4 w-4" />
                       </Button>
+                      )}
+                      {canDelete && (
                       <Button variant="ghost" size="icon" onClick={() => { setAgentToDelete(agent.id); setDeleteDialogOpen(true) }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      )}
                     </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

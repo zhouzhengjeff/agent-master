@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 管理 · 辰光 Agent 平台（RBAC 原型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/rbac.css">
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-sidebar" id="cgSidebar"></aside>
+  <div class="cg-col">
+    <header class="cg-topbar" id="cgTopbar"></header>
+    <main class="cg-main" id="cgMain">
+
+      <div class="cg-page-head">
+        <div>
+          <h1>Agent 管理</h1>
+          <p class="cg-desc" id="permNote"></p>
+        </div>
+        <div class="cg-actions">
+          <input class="cg-search" id="agentSearch" type="search" placeholder="搜索 Agent 名称">
+          <span id="btnNewAgent"></span>
+        </div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>Agent</th><th>模型</th><th>版本</th><th>状态</th><th>最近更新</th>
+              <th style="text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="agentRows"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; margin-top:14px; color:var(--cg-tx-3); font-size:12.5px;">
+        <span id="agentCount"></span>
+        <span style="margin-left:auto;" id="rbacNote"></span>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/rbac.js"></script>
+<script>
+CG.init({ href: 'agents.html', crumbs: ['Agent 管理'], perm: 'agent:read' }, function () {
+  'use strict';
+  var keyword = '';
+
+  document.getElementById('permNote').textContent =
+    '运营人员可新建、编辑、删除、发布与回滚；只读访客仅浏览，写操作入口不渲染。';
+
+  if (CG.hasPerm('agent:create')) {
+    document.getElementById('btnNewAgent').innerHTML = '<button class="cg-btn cg-btn-primary" id="openNewAgent">新建 Agent</button>';
+    document.getElementById('openNewAgent').addEventListener('click', openCreateAgent);
+  }
+
+  function filtered() {
+    if (!keyword) return CG.AGENTS;
+    return CG.AGENTS.filter(function (a) { return (a.name + a.desc).toLowerCase().indexOf(keyword.toLowerCase()) !== -1; });
+  }
+
+  function render() {
+    var canUpdate = CG.hasPerm('agent:update');
+    var canDelete = CG.hasPerm('agent:delete');
+    var canPublish = CG.hasPerm('agent:publish');
+    var canRollback = CG.hasPerm('agent:rollback');
+    var anyAction = canUpdate || canDelete || canPublish || canRollback;
+
+    document.getElementById('agentRows').innerHTML = filtered().map(function (a, i) {
+      var acts = [];
+      if (canUpdate) acts.push('<button class="cg-btn" data-act="toggle" data-idx="' + i + '">' + (a.status === '运行中' ? '停用' : '启用') + '</button>');
+      if (canPublish) acts.push('<button class="cg-btn" data-act="publish" data-idx="' + i + '">发布</button>');
+      if (canRollback) acts.push('<button class="cg-btn" data-act="rollback" data-idx="' + i + '">回滚</button>');
+      if (canDelete) acts.push('<button class="cg-btn cg-btn-danger" data-act="del" data-idx="' + i + '">删除</button>');
+      if (!acts.length) acts.push('<span class="cg-muted">只读</span>');
+
+      return '<tr>' +
+        '<td><div class="cg-strong">' + CG.esc(a.name) + '</div><div class="cg-muted">' + CG.esc(a.desc) + '</div></td>' +
+        '<td><span class="cg-code">' + a.model + '</span></td>' +
+        '<td>' + a.version + '</td>' +
+        '<td>' + (a.status === '运行中' ? '<span class="cg-badge cg-badge--ok">运行中</span>' : '<span class="cg-badge cg-badge--off">已停用</span>') + '</td>' +
+        '<td class="cg-muted">' + a.updated + '</td>' +
+        '<td><div class="cg-row-actions">' + acts.join('') + '</div></td>' +
+        '</tr>';
+    }).join('') || '<tr><td colspan="6" style="color:var(--cg-tx-3); text-align:center; padding:28px;">没有匹配的 Agent。</td></tr>';
+
+    document.getElementById('agentCount').textContent = '共 ' + filtered().length + ' 个 Agent';
+    document.getElementById('rbacNote').textContent = anyAction
+      ? '启停归 ' + (canUpdate ? 'agent:update（已授予）' : '未授予')
+      : '按钮隐藏只是体验优化，接口侧仍由后端强制（PRD §9.4）';
+  }
+
+  document.getElementById('agentSearch').addEventListener('input', function (e) {
+    keyword = e.target.value.trim();
+    render();
+  });
+
+  document.getElementById('agentRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var list = filtered();
+    var a = list[Number(btn.dataset.idx)];
+    var act = btn.dataset.act;
+
+    if (act === 'toggle') {
+      a.status = a.status === '运行中' ? '已停用' : '运行中';
+      render();
+      CG.toast('已' + (a.status === '运行中' ? '启用' : '停用') + '「' + a.name + '」（归 agent:update）');
+      return;
+    }
+    if (act === 'publish') {
+      var parts = a.version.replace('v', '').split('.');
+      a.version = 'v' + parts[0] + '.' + (Number(parts[1]) + 1);
+      render();
+      CG.toast('已发布「' + a.name + '」' + a.version);
+      return;
+    }
+    if (act === 'rollback') {
+      var p = a.version.replace('v', '').split('.');
+      var prev = 'v' + p[0] + '.' + Math.max(0, Number(p[1]) - 1);
+      CG.toast('已将「' + a.name + '」回滚到 ' + prev + '（原型模拟）');
+      return;
+    }
+    if (act === 'del') {
+      var m = CG.openModal(
+        '<h2>删除 Agent</h2>' +
+        '<p class="cg-modal-sub">「' + CG.esc(a.name) + '」及其 ' + a.version + ' 版本历史将被永久删除。</p>' +
+        '<div class="cg-hint cg-hint-muted">接口：DELETE /api/v1/agents/' + (list.indexOf(a) + 1) + ' · 需要权限 agent:delete</div>' +
+        '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+        '<button class="cg-btn cg-btn-danger" id="okAgentDel">删除 Agent</button></div>');
+      m.el.querySelector('#okAgentDel').addEventListener('click', function () {
+        CG.AGENTS = CG.AGENTS.filter(function (x) { return x !== a; });
+        m.close(); render(); CG.toast('已删除「' + a.name + '」');
+      });
+    }
+  });
+
+  function openCreateAgent() {
+    var m = CG.openModal(
+      '<h2>新建 Agent</h2><p class="cg-modal-sub">创建后默认处于停用状态，需启用才会接收对话。</p>' +
+      '<div class="cg-field"><label for="an">名称</label><input class="cg-input" id="an" placeholder="周报生成 Agent"></div>' +
+      '<div class="cg-field"><label for="am">模型</label><input class="cg-input" id="am" placeholder="gpt-4o"></div>' +
+      '<div class="cg-field"><label for="ad">用途说明</label><input class="cg-input" id="ad" placeholder="汇总本周进展并生成周报草稿"></div>' +
+      '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+      '<button class="cg-btn cg-btn-primary" id="okAgentNew">创建 Agent</button></div>');
+    m.el.querySelector('#okAgentNew').addEventListener('click', function () {
+      var name = m.el.querySelector('#an').value.trim();
+      if (!name) { CG.toast('请填写 Agent 名称', 'error'); return; }
+      CG.AGENTS.unshift({
+        name: name, model: m.el.querySelector('#am').value.trim() || 'gpt-4o',
+        status: '已停用', version: 'v0.1', updated: '今天',
+        desc: m.el.querySelector('#ad').value.trim() || '新 Agent',
+      });
+      m.close(); render(); CG.toast('已创建「' + name + '」，当前为停用状态');
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

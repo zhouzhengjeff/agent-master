@@ -3,4 +3,12 @@ import { mockAuthService } from './mock/auth'
 import { apiAuthService } from './api/auth'
 
 export const authService = USE_MOCK ? mockAuthService : apiAuthService
-export type { LoginRequest, TokenResponse, CaptchaResponse } from './api/auth'
+export type {
+  LoginRequest,
+  TokenResponse,
+  CaptchaResponse,
+  AuthMeResult,
+  AuthMeUser,
+  RoleInfo,
+  PermissionInfo,
+} from './api/auth'

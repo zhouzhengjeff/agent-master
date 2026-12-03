@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import DashboardLayout from './layouts/DashboardLayout'
 import AuthGuard from './components/AuthGuard'
+import { PermissionProvider } from './hooks/usePermissions'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
@@ -21,8 +22,15 @@ function App() {
         {/* Login Route - Outside DashboardLayout */}
         <Route path="/login" element={<Login />} />
         
-        {/* Main App Routes - Inside DashboardLayout, protected by AuthGuard */}
-        <Route path="/" element={<AuthGuard><DashboardLayout /></AuthGuard>}>
+        {/* Main App Routes - protected by AuthGuard(登录) + PermissionProvider/PageGuard(RBAC)
+            PageGuard 渲染在 DashboardLayout 内容区（见 layouts/DashboardLayout.tsx） */}
+        <Route path="/" element={
+          <AuthGuard>
+            <PermissionProvider>
+              <DashboardLayout />
+            </PermissionProvider>
+          </AuthGuard>
+        }>
           <Route index element={<Dashboard />} />
           
           {/* User Routes */}

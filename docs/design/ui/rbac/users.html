@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户管理 · 辰光 Agent 平台（RBAC 原型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/rbac.css">
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-sidebar" id="cgSidebar"></aside>
+  <div class="cg-col">
+    <header class="cg-topbar" id="cgTopbar"></header>
+    <main class="cg-main" id="cgMain">
+
+      <div class="cg-page-head">
+        <div>
+          <h1>用户管理</h1>
+          <p class="cg-desc">新建的用户默认只读；admin 角色只能由超级管理员授予或移除。</p>
+        </div>
+        <div class="cg-actions">
+          <input class="cg-search" id="userSearch" type="search" placeholder="搜索用户名、姓名或邮箱">
+          <span id="btnNewUser"></span>
+        </div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>用户</th><th>角色</th><th>最近登录</th><th>状态</th>
+              <th style="text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; margin-top:14px; color:var(--cg-tx-3); font-size:12.5px;">
+        <span id="userCount"></span>
+        <span style="margin-left:auto;">系统必须保留至少一个超级管理员（PRD R4）</span>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/rbac.js"></script>
+<script>
+CG.init({ href: 'users.html', crumbs: ['系统管理', '用户管理'], perm: 'user:read' }, function () {
+  'use strict';
+  var s = CG.session();
+  var keyword = '';
+
+  /* 新建按钮：无 user:create 权限则整按钮不渲染（PRD §9.4） */
+  if (CG.hasPerm('user:create')) {
+    document.getElementById('btnNewUser').innerHTML = '<button class="cg-btn cg-btn-primary" id="openNew">新建用户</button>';
+    document.getElementById('openNew').addEventListener('click', openCreateUser);
+  } else {
+    document.getElementById('btnNewUser').innerHTML = '<span class="cg-badge cg-badge--off">只读视角</span>';
+  }
+
+  function filteredUsers() {
+    if (!keyword) return CG.USERS;
+    var k = keyword.toLowerCase();
+    return CG.USERS.filter(function (u) {
+      return (u.username + u.name + u.email).toLowerCase().indexOf(k) !== -1;
+    });
+  }
+
+  function render() {
+    var list = filteredUsers();
+    var canDelete = CG.hasPerm('user:delete');
+    var canAssign = CG.hasPerm('user:assign_role');
+    var canUpdate = CG.hasPerm('user:update');
+
+    document.getElementById('userRows').innerHTML = list.map(function (u) {
+      var acts = [];
+      if (canAssign) acts.push('<button class="cg-btn" data-act="roles">分配角色</button>');
+      if (canUpdate) acts.push('<button class="cg-btn" data-act="edit">编辑</button>');
+      if (canDelete) acts.push('<button class="cg-btn cg-btn-danger" data-act="del">删除</button>');
+      if (!acts.length) acts.push('<span class="cg-muted">只读</span>');
+
+      return '<tr>' +
+        '<td><div class="cg-strong">' + CG.esc(u.name) +
+          (u.superuser ? ' <span class="cg-badge cg-badge--builtin">超级管理员</span>' : '') + '</div>' +
+          '<div class="cg-muted">' + CG.esc(u.username) + ' · ' + CG.esc(u.email) + '</div></td>' +
+        '<td>' + (u.roleCodes.length ? u.roleCodes.map(CG.roleChip).join(' ') : '<span class="cg-muted">未分配角色</span>') + '</td>' +
+        '<td class="cg-muted">' + u.lastLogin + '</td>' +
+        '<td><span class="cg-badge cg-badge--ok">' + u.status + '</span></td>' +
+        '<td><div class="cg-row-actions">' + acts.join('') + '</div></td>' +
+        '</tr>';
+    }).join('') || '<tr><td colspan="5" style="color:var(--cg-tx-3); text-align:center; padding:28px;">没有匹配的用户，换个关键词试试。</td></tr>';
+
+    document.getElementById('userCount').textContent = '共 ' + list.length + ' 位用户（全部 ' + CG.USERS.length + ' 位）';
+  }
+
+  document.getElementById('userSearch').addEventListener('input', function (e) {
+    keyword = e.target.value.trim();
+    render();
+  });
+
+  /* 新建用户：角色多选，默认预选内置 viewer（PRD §9.5 / §19-1） */
+  function openCreateUser() {
+    var picked = ['viewer'];
+    var roleBtns = CG.ROLES.map(function (r) {
+      var on = picked.indexOf(r.code) !== -1;
+      return '<button type="button" class="cg-role-pick cg-chip--' + r.color + '" data-role="' + r.code + '" aria-pressed="' + on + '">' +
+        '<span class="cg-dot"></span>' + CG.esc(r.name) +
+        (r.builtin ? '' : ' <span style="color:var(--cg-tx-3); font-size:11px;">自定义</span>') + '</button>';
+    }).join('');
+
+    var m = CG.openModal(
+      '<h2>新建用户</h2>' +
+      '<p class="cg-modal-sub">不勾选角色时，新用户默认获得「只读访客」，登录即受控。</p>' +
+      '<div class="cg-field"><label for="nu">用户名</label><input class="cg-input" id="nu" placeholder="zhangwei"></div>' +
+      '<div class="cg-field"><label for="ne">邮箱</label><input class="cg-input" id="ne" placeholder="zhangwei@chenguang.cn"></div>' +
+      '<div class="cg-field"><label for="np">初始密码</label><input class="cg-input" id="np" type="password" value="123456"></div>' +
+      '<div class="cg-field"><label>角色</label><div class="cg-role-picker" id="rolePicker">' + roleBtns + '</div></div>' +
+      '<div class="cg-hint" id="defaultHint">未指定角色将默认分配内置「只读访客」。</div>' +
+      '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+      '<button class="cg-btn cg-btn-primary" id="createUser">创建用户</button></div>');
+
+    m.el.querySelector('#rolePicker').addEventListener('click', function (e) {
+      var b = e.target.closest('.cg-role-pick');
+      if (!b) return;
+      var code = b.dataset.role;
+      var on = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', String(!on));
+      picked = on ? picked.filter(function (c) { return c !== code; }) : picked.concat([code]);
+      document.getElementById('defaultHint').hidden = picked.length > 0;
+    });
+
+    m.el.querySelector('#createUser').addEventListener('click', function () {
+      var name = m.el.querySelector('#nu').value.trim();
+      if (!name) { CG.toast('请填写用户名', 'error'); return; }
+      var codes = picked.slice();
+      if (!codes.length) codes = ['viewer'];
+      var nextId = Math.max.apply(null, CG.USERS.map(function (u) { return u.id; })) + 1;
+      CG.USERS.push({
+        id: nextId, username: name, name: name,
+        email: m.el.querySelector('#ne').value.trim() || (name + '@chenguang.cn'),
+        roleCodes: codes, superuser: false, status: '启用', lastLogin: '从未登录',
+      });
+      m.close();
+      render();
+      CG.toast('已创建用户「' + name + '」，角色：' + codes.map(function (c) { return CG.roleByCode(c).name; }).join('、'));
+    });
+  }
+
+  /* 分配角色：涉及 admin 角色时仅限超级管理员（PRD R3） */
+  document.getElementById('userRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var idx = Number(btn.closest('tr').dataset.idx);
+    var u = filteredUsers()[idx];
+
+    if (btn.dataset.act === 'roles') return openAssign(u);
+    if (btn.dataset.act === 'edit') return CG.toast('进入「' + u.name + '」编辑页（原型未含该页）');
+    if (btn.dataset.act === 'del') return confirmDelete(u);
+  });
+
+  function openAssign(u) {
+    var picked = u.roleCodes.slice();
+    var roleBtns = CG.ROLES.map(function (r) {
+      var on = picked.indexOf(r.code) !== -1;
+      return '<button type="button" class="cg-role-pick cg-chip--' + r.color + '" data-role="' + r.code + '" aria-pressed="' + on + '">' +
+        '<span class="cg-dot"></span>' + CG.esc(r.name) +
+        (r.code === 'admin' ? ' <span style="color:var(--cg-tx-3); font-size:11px;">仅超管可授予</span>' : '') + '</button>';
+    }).join('');
+
+    var m = CG.openModal(
+      '<h2>为「' + CG.esc(u.name) + '」分配角色</h2>' +
+      '<p class="cg-modal-sub">一个用户可拥有多个角色，权限取并集。调整后立即生效，无需用户重新登录。</p>' +
+      '<div class="cg-role-picker" id="assignPicker">' + roleBtns + '</div>' +
+      '<div class="cg-hint cg-hint-muted" style="margin-top:16px;">你的视角：' + (s.super ? '超级管理员，可授予或移除任何角色。' : '非超级管理员，不能授予或移除「管理员」角色（R3）。') + '</div>' +
+      '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+      '<button class="cg-btn cg-btn-primary" id="saveRoles">保存角色</button></div>');
+
+    m.el.querySelector('#assignPicker').addEventListener('click', function (e) {
+      var b = e.target.closest('.cg-role-pick');
+      if (!b) return;
+      var code = b.dataset.role;
+      var on = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', String(!on));
+      picked = on ? picked.filter(function (c) { return c !== code; }) : picked.concat([code]);
+    });
+
+    m.el.querySelector('#saveRoles').addEventListener('click', function () {
+      var touchesAdmin = picked.indexOf('admin') !== -1 || u.roleCodes.indexOf('admin') !== -1;
+      if (touchesAdmin && !s.super) {
+        CG.toast('保存失败：admin 角色仅超级管理员可授予或移除（403）', 'error');
+        return;
+      }
+      u.roleCodes = picked.slice();
+      m.close();
+      render();
+      CG.toast('已更新「' + u.name + '」的角色，下一个请求立即生效');
+    });
+  }
+
+  /* 删除用户：最后一个超级管理员不可删除（PRD R4 / A11） */
+  function confirmDelete(u) {
+    var superCount = CG.USERS.filter(function (x) { return x.superuser; }).length;
+    var blocked = u.superuser && superCount <= 1;
+
+    var m = CG.openModal(
+      '<h2>删除用户</h2>' +
+      '<p class="cg-modal-sub">确定要删除「' + CG.esc(u.name) + '」（' + CG.esc(u.username) + '）吗？该操作不可恢复。</p>' +
+      (blocked
+        ? '<div class="cg-error" style="margin:0;">系统必须保留至少一个超级管理员。当前系统只有 1 位超级管理员，无法删除。</div>'
+        : (u.superuser
+            ? '<div class="cg-hint">系统将保留 ' + (superCount - 1) + ' 位超级管理员。</div>'
+            : '<div class="cg-hint cg-hint-muted">该用户持有角色：' + (u.roleCodes.map(function (c) { return CG.roleByCode(c).name; }).join('、') || '无') + '</div>')) +
+      '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+      '<button class="cg-btn cg-btn-danger" id="confirmUserDel"' + (blocked ? ' disabled' : '') + '>删除用户</button></div>');
+
+    if (!blocked) {
+      m.el.querySelector('#confirmUserDel').addEventListener('click', function () {
+        CG.USERS = CG.USERS.filter(function (x) { return x.id !== u.id; });
+        m.close();
+        render();
+        CG.toast('已删除用户「' + u.name + '」');
+      });
+    }
+  }
+
+  /* 行索引 */
+  var obs = new MutationObserver(function () {
+    document.querySelectorAll('#userRows tr').forEach(function (tr, i) { tr.dataset.idx = i; });
+  });
+  obs.observe(document.getElementById('userRows'), { childList: true });
+
+  render();
+});
+</script>
+</body>
+</html>

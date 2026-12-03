@@ -1,31 +1,38 @@
+/**
+ * 旧版演示类型（camelCase），仅供 Mock 层与部分页面使用。
+ * 字段以 Mock 数据实际提供的形状为准；新代码请优先使用 services/api 下的
+ * snake_case 类型（镜像后端 Pydantic Schema）。
+ */
 export interface User {
   id: string
   username: string
   name: string
   email: string
   avatar?: string
-  roleId: string
-  roleName: string
-  status: 'active' | 'disabled'
-  lastLoginAt: string
+  /** 角色编码（Mock 演示用；真实后端走 user_roles 关联表） */
+  role?: string
+  roleId?: string
+  roleName?: string
+  status: 'active' | 'inactive' | 'disabled'
+  department?: string
+  lastLoginAt?: string
   createdAt: string
-  updatedAt: string
+  updatedAt?: string
 }
 
+/** 角色：permissions 为权限编码数组，支持 `模块:*` 通配（PRD §7.1） */
 export interface Role {
   id: string
+  /** 角色编码，如 admin */
   name: string
+  displayName?: string
   description: string
-  permissions: Permission[]
+  permissions: string[]
   userCount: number
-  isSystem: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export interface Permission {
-  module: string
-  actions: ('view' | 'create' | 'edit' | 'delete' | 'publish')[]
+  /** 内置角色标记（PRD §19-6 的 is_builtin 在旧版演示类型中的对应字段） */
+  is_builtin?: boolean
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface ApiKey {

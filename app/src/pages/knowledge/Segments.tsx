@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 import { knowledgeService } from '@/services/knowledge';
 import type { SegmentRead, DocumentRead } from '@/services/knowledge';
 import Pagination from '@/components/Pagination';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const PAGE_SIZE = 5;
 
@@ -17,6 +18,10 @@ export default function KnowledgeSegments() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const kbId = Number(id);
+
+  // 分段内容编辑归 knowledge:update（PRD §19-9）
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission('knowledge:update');
 
   const [segments, setSegments] = useState<SegmentRead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,14 +111,16 @@ export default function KnowledgeSegments() {
                       <span>文档ID: {seg.document_id}</span>
                     </div>
                     <div className="flex gap-2">
-                      {editingId === seg.id ? (
-                        <>
-                          <Button size="sm" onClick={() => handleSave(seg)}>保存</Button>
-                          <Button variant="outline" size="sm" onClick={() => setEditingId(null)}>取消</Button>
-                        </>
-                      ) : (
-                        <Button variant="ghost" size="sm" onClick={() => handleEdit(seg)}>编辑</Button>
-                      )}
+                      {canUpdate ? (
+                        editingId === seg.id ? (
+                          <>
+                            <Button size="sm" onClick={() => handleSave(seg)}>保存</Button>
+                            <Button variant="outline" size="sm" onClick={() => setEditingId(null)}>取消</Button>
+                          </>
+                        ) : (
+                          <Button variant="ghost" size="sm" onClick={() => handleEdit(seg)}>编辑</Button>
+                        )
+                      ) : null}
                     </div>
                   </div>
                 </CardHeader>

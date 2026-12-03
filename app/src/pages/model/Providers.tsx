@@ -10,12 +10,18 @@ import { Plus, Trash2, Zap, Edit, Eye, EyeOff } from 'lucide-react';
 import { modelService } from '@/services/model';
 import type { ProviderRead } from '@/services/model';
 import Pagination from '@/components/Pagination';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const PAGE_SIZE = 5;
 
 const PROVIDER_TYPES = ['openai', 'anthropic', 'aliyun', 'azure', 'local', 'custom'];
 
 export default function ModelProviders() {
+  const { hasPermission } = usePermissions()
+  const canCreate = hasPermission('provider:create')
+  const canUpdate = hasPermission('provider:update')
+  const canDelete = hasPermission('provider:delete')
+  const canTest = hasPermission('provider:test')
   const [providers, setProviders] = useState<ProviderRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -107,9 +113,11 @@ export default function ModelProviders() {
           <h1 className="text-3xl font-bold">供应商管理</h1>
           <p className="text-muted-foreground mt-1">配置和管理模型供应商</p>
         </div>
+        {canCreate && (
         <Button onClick={() => { setEditingProvider(null); setForm({ name: '', type: 'openai', endpoint: '', api_key: '', description: '' }); setFormOpen(true); }}>
           <Plus className="mr-2 h-4 w-4" />添加供应商
         </Button>
+        )}
       </div>
 
       <Card>
@@ -139,15 +147,21 @@ export default function ModelProviders() {
                   <TableCell>{getStatusBadge(provider.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
+                      {canTest && (
                       <Button variant="ghost" size="sm" onClick={() => handleTest(provider.id)} disabled={testingId === provider.id}>
                         <Zap className="h-4 w-4" />
                       </Button>
+                      )}
+                      {canUpdate && (
                       <Button variant="ghost" size="sm" onClick={() => handleEdit(provider)}>
                         <Edit className="h-4 w-4" />
                       </Button>
+                      )}
+                      {canDelete && (
                       <Button variant="ghost" size="sm" onClick={() => { setProviderToDelete(provider.id); setDeleteDialogOpen(true); }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

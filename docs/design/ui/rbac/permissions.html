@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>权限管理 · 辰光 Agent 平台（RBAC 原型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/rbac.css">
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-sidebar" id="cgSidebar"></aside>
+  <div class="cg-col">
+    <header class="cg-topbar" id="cgTopbar"></header>
+    <main class="cg-main" id="cgMain">
+
+      <div class="cg-page-head">
+        <div>
+          <h1>权限管理</h1>
+          <p class="cg-desc">共 60 条权限记录：51 个显式权限点 + 9 个模块通配。每个受保护接口声明的权限点都必须在此存在。</p>
+        </div>
+        <div class="cg-actions">
+          <input class="cg-search" id="permSearch" type="search" placeholder="搜索权限编码">
+          <span id="btnNewPerm"></span>
+        </div>
+      </div>
+
+      <div id="permGroups"></div>
+
+      <p style="margin-top:20px; color:var(--cg-tx-3); font-size:12.5px;">
+        模块归类由权限编码前缀推导。<span class="cg-badge cg-badge--reserved">预留</span> 编码已入库但本版无对应接口，接口实现时自动生效。
+      </p>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/rbac.js"></script>
+<script>
+CG.init({ href: 'permissions.html', crumbs: ['系统管理', '权限管理'], perm: 'permission:read' }, function () {
+  'use strict';
+  var keyword = '';
+
+  if (CG.hasPerm('permission:create')) {
+    document.getElementById('btnNewPerm').innerHTML = '<button class="cg-btn cg-btn-primary" id="openNewPerm">新建权限点</button>';
+    document.getElementById('openNewPerm').addEventListener('click', openCreatePerm);
+  } else {
+    document.getElementById('btnNewPerm').innerHTML = '<span class="cg-badge cg-badge--off">只读视角</span>';
+  }
+
+  function render() {
+    var canDelete = CG.hasPerm('permission:delete');
+    var canUpdate = CG.hasPerm('permission:update');
+    var holder = document.getElementById('permGroups');
+    var html = '';
+    var shown = 0;
+
+    CG.MODULES.forEach(function (mod, gi) {
+      var items = CG.PERMISSIONS.filter(function (p) { return p.module === mod.code; });
+      if (keyword) items = items.filter(function (p) { return (p.code + p.name).toLowerCase().indexOf(keyword.toLowerCase()) !== -1; });
+      if (!items.length) return;
+      shown += items.length;
+
+      html += '<section class="cg-perm-group" style="animation-delay:' + (gi * 0.05) + 's">' +
+        '<div class="cg-perm-group-head"><span class="cg-module-name">' + CG.esc(mod.name) + '</span>' +
+        '<span class="cg-code">' + CG.esc(mod.code) + '</span>' +
+        '<span class="cg-count">' + items.length + ' 项</span></div>' +
+        '<div class="cg-perm-list">' + items.map(function (p, i) {
+          var acts = '';
+          if (p.wildcard) {
+            acts = '<span class="cg-badge cg-badge--wildcard">通配</span>';
+          } else {
+            if (canUpdate) acts += '<button class="cg-btn" data-mod="' + mod.code + '" data-i="' + i + '" data-act="edit">编辑</button> ';
+            if (canDelete) acts += '<button class="cg-btn cg-btn-danger" data-mod="' + mod.code + '" data-i="' + i + '" data-act="del">删除</button>';
+            if (p.reserved) acts += ' <span class="cg-badge cg-badge--reserved">预留</span>';
+            if (!acts.trim()) acts = '<span class="cg-muted" style="color:var(--cg-tx-3); font-size:12px;">只读</span>';
+          }
+          return '<div class="cg-perm-item"><span class="cg-code">' + p.code + '</span>' +
+            '<span style="font-size:13px;">' + CG.esc(p.name) + '</span>' +
+            '<span class="cg-desc">' + (p.wildcard ? '该模块下全部权限点，含未来新增' : '持有该权限点方可调用对应接口') + '</span>' +
+            '<span style="text-align:right;">' + acts + '</span></div>';
+        }).join('') + '</div></section>';
+    });
+
+    holder.innerHTML = html || '<div class="cg-card" style="color:var(--cg-tx-3); text-align:center; padding:32px;">没有匹配的权限点。</div>';
+
+    holder.querySelectorAll('button[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mod = CG.PERMISSIONS.filter(function (p) {
+          return p.module === b.dataset.mod;
+        });
+        var filtered = mod;
+        if (keyword) filtered = filtered.filter(function (p) { return (p.code + p.name).toLowerCase().indexOf(keyword.toLowerCase()) !== -1; });
+        var perm = filtered[Number(b.dataset.i)];
+        if (!perm) return;
+        if (b.dataset.act === 'del') {
+          var m = CG.openModal('<h2>删除权限点</h2><p class="cg-modal-sub">删除 <span class="cg-code">' + perm.code + '</span> 后，引用它的接口将无法授权。</p>' +
+            '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button><button class="cg-btn cg-btn-danger" id="okDel">删除权限点</button></div>');
+          m.el.querySelector('#okDel').addEventListener('click', function () {
+            CG.PERMISSIONS = CG.PERMISSIONS.filter(function (p) { return p.code !== perm.code; });
+            m.close(); render(); CG.toast('已删除权限点 ' + perm.code);
+          });
+        } else {
+          CG.toast('编辑 ' + perm.code + '（原型未含该表单）');
+        }
+      });
+    });
+  }
+
+  function openCreatePerm() {
+    var m = CG.openModal(
+      '<h2>新建权限点</h2><p class="cg-modal-sub">编码格式为 模块:操作，小写、冒号分隔。</p>' +
+      '<div class="cg-field"><label for="pc">权限编码</label><input class="cg-input" id="pc" placeholder="agent:export"></div>' +
+      '<div class="cg-field"><label for="pn">名称</label><input class="cg-input" id="pn" placeholder="导出 Agent 配置"></div>' +
+      '<div class="cg-hint">新建后需同步在 PRD §7.2 目录中登记，否则权限表与路由声明的一致性校验（验收 A15）会失败。</div>' +
+      '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button><button class="cg-btn cg-btn-primary" id="okNewPerm">创建权限点</button></div>');
+    m.el.querySelector('#okNewPerm').addEventListener('click', function () {
+      var code = m.el.querySelector('#pc').value.trim().toLowerCase();
+      var name = m.el.querySelector('#pn').value.trim();
+      if (!/^[a-z_]+:[a-z_]+$/.test(code)) { CG.toast('编码格式应为 模块:操作，例如 agent:export', 'error'); return; }
+      var module = code.split(':')[0];
+      if (!CG.MODULES.some(function (x) { return x.code === module; })) { CG.toast('模块「' + module + '」不在 9 个模块之列', 'error'); return; }
+      if (CG.PERMISSIONS.some(function (p) { return p.code === code; })) { CG.toast('该权限编码已存在', 'error'); return; }
+      CG.PERMISSIONS.push({ code: code, name: name || code, module: module, wildcard: false });
+      m.close(); render(); CG.toast('已创建权限点 ' + code);
+    });
+  }
+
+  document.getElementById('permSearch').addEventListener('input', function (e) {
+    keyword = e.target.value.trim();
+    render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>

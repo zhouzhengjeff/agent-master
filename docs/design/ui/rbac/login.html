@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 辰光 Agent 平台（RBAC 原型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/rbac.css">
+</head>
+<body>
+<div class="cg-login">
+
+  <!-- 左：晨昏品牌面板 -->
+  <section class="cg-login-brand">
+    <div class="cg-dawn" aria-hidden="true"></div>
+    <div class="cg-horizon" aria-hidden="true"></div>
+    <h1 class="cg-mark">辰光<em>·</em>Agent</h1>
+    <p class="cg-tagline">企业级 Agent 管理平台。登录后的菜单、按钮与接口，由你的角色决定。</p>
+    <p class="cg-meta">RBAC 界面原型 · 深色主题 · 对应 PRD V3（2026-12-01）</p>
+  </section>
+
+  <!-- 右：登录表单 -->
+  <section class="cg-login-form-wrap">
+    <form class="cg-login-card" id="loginForm" novalidate>
+      <h1>登录</h1>
+      <p class="cg-sub">进入工作台</p>
+
+      <div id="loginError" hidden></div>
+
+      <div class="cg-field">
+        <label for="username">用户名</label>
+        <input class="cg-input" id="username" name="username" autocomplete="username" placeholder="admin">
+      </div>
+
+      <div class="cg-field">
+        <label for="password">密码</label>
+        <input class="cg-input" id="password" name="password" type="password" autocomplete="current-password" placeholder="123456">
+      </div>
+
+      <div class="cg-field">
+        <label for="captchaCode">验证码</label>
+        <div class="cg-captcha-row">
+          <input class="cg-input" id="captchaCode" name="captcha_code" maxlength="4" placeholder="点击图形换一组">
+          <svg class="cg-captcha" id="captchaImg" viewBox="0 0 118 40" role="img" aria-label="验证码图片"></svg>
+        </div>
+      </div>
+
+      <button class="cg-btn cg-btn-primary cg-btn-full" type="submit">登录</button>
+
+      <div class="cg-demo">
+        <p class="cg-demo-title">演示账号（密码均为 123456）</p>
+        <div class="cg-demo-accounts">
+          <button type="button" class="cg-demo-chip" data-account="admin"><span class="cg-dot cg-dot--admin"></span>管理员 admin</button>
+          <button type="button" class="cg-demo-chip" data-account="operator"><span class="cg-dot cg-dot--operator"></span>运营 operator</button>
+          <button type="button" class="cg-demo-chip" data-account="viewer"><span class="cg-dot cg-dot--viewer"></span>只读 viewer</button>
+        </div>
+        <p class="cg-demo-hint">三个视角的菜单、按钮与接口可见性各不相同（PRD §9.2–§9.4）。</p>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script src="assets/rbac.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CAPTCHA = '';
+
+  function drawCaptcha() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXY345678';
+    CAPTCHA = '';
+    for (var i = 0; i < 4; i++) CAPTCHA += chars[Math.floor(Math.random() * chars.length)];
+    var colors = ['#2C3E50', '#1ABC9C', '#D7393B', '#8a6a3f'];
+    var svg = document.getElementById('captchaImg');
+    var parts = ['<rect width="118" height="40" fill="#f2ede4"/>'];
+    for (var i = 0; i < 4; i++) {
+      var x = 16 + i * 26 + (Math.random() * 4 - 2);
+      var y = 27 + (Math.random() * 5 - 2.5);
+      var rot = (Math.random() * 26 - 13).toFixed(1);
+      parts.push('<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" transform="rotate(' + rot + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" ' +
+        'font-family="JetBrains Mono, monospace" font-size="19" font-weight="500" fill="' + colors[i % colors.length] + '">' + CAPTCHA[i] + '</text>');
+    }
+    parts.push('<path d="M6 ' + (12 + Math.random() * 16).toFixed(0) + ' Q 59 ' + (Math.random() * 40).toFixed(0) + ' 112 ' + (12 + Math.random() * 16).toFixed(0) + '" stroke="rgba(44,62,80,.35)" fill="none" stroke-width="1"/>');
+    for (var d = 0; d < 14; d++) {
+      parts.push('<circle cx="' + (Math.random() * 118).toFixed(0) + '" cy="' + (Math.random() * 40).toFixed(0) + '" r="1" fill="rgba(44,62,80,.28)"/>');
+    }
+    svg.innerHTML = parts.join('');
+  }
+
+  function showError(msg) {
+    var box = document.getElementById('loginError');
+    box.hidden = false;
+    box.className = 'cg-error';
+    box.textContent = msg;
+  }
+
+  document.getElementById('captchaImg').addEventListener('click', drawCaptcha);
+  drawCaptcha();
+
+  var ACCOUNTS = {
+    admin:    { username: 'admin', name: '系统管理员', roleCodes: ['admin'], super: true },
+    operator: { username: 'operator', name: '运营小王', roleCodes: ['operator'], super: false },
+    viewer:   { username: 'viewer', name: '观摩只读', roleCodes: ['viewer'], super: false },
+  };
+
+  document.querySelectorAll('.cg-demo-chip').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var acc = ACCOUNTS[btn.dataset.account];
+      document.getElementById('username').value = acc.username;
+      document.getElementById('password').value = '123456';
+      document.getElementById('captchaCode').value = CAPTCHA;
+      document.getElementById('loginError').hidden = true;
+    });
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = document.getElementById('username').value.trim();
+    var p = document.getElementById('password').value;
+    var c = document.getElementById('captchaCode').value.trim();
+
+    if (!u || !p) { showError('请输入用户名和密码。'); return; }
+    if (c.toUpperCase() !== CAPTCHA) { showError('验证码不正确，请重新输入。'); drawCaptcha(); return; }
+    var acc = ACCOUNTS[u];
+    if (!acc || p !== '123456') { showError('用户名或密码不正确。演示账号为 admin / operator / viewer，密码 123456。'); drawCaptcha(); return; }
+
+    CG.loginAccount(acc);
+    location.href = 'index.html';
+  });
+})();
+</script>
+</body>
+</html>

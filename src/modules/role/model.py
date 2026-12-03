@@ -15,8 +15,9 @@ role_permissions = Table(
 class Role(BaseModel):
     __tablename__ = "roles"
     code: Mapped[str] = mapped_column(String(100), unique=True, comment="角色编码")
-    name: Mapped[str] = mapped_column(String(100),  comment="角色名称")
+    name: Mapped[str] = mapped_column(String(100), comment="角色名称")
     description: Mapped[str] = mapped_column(String(200), nullable=True, comment="角色描述")
+    is_builtin: Mapped[bool] = mapped_column(default=False, comment="是否系统内置角色")
     permissions: Mapped[list["Permission"]] = relationship(
         "Permission",
         secondary=role_permissions,

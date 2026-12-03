@@ -6,15 +6,18 @@ class RoleCreate(BaseModel):
     name: str              # 角色名称，如 "管理员"
     description: str | None = None
 
+
 class RoleUpdate(BaseModel):
     name: str | None = None
     description: str | None = None
+
 
 class RoleRead(BaseModel):
     id: int
     code: str
     name: str
     description: str | None
+    is_builtin: bool = False  # 是否系统内置角色
     permissions: list[PermissionRead] = []    # 嵌套返回角色拥有的权限
     model_config = {"from_attributes": True}
 

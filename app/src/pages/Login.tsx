@@ -200,6 +200,32 @@ export default function Login() {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? '登录中...' : '登录'}
               </Button>
+
+              {/* 演示账号快速切换（PRD §9.6）：admin/operator/viewer，密码 123456 */}
+              <div className="pt-2 border-t border-gray-100">
+                <p className="text-xs text-gray-400 mb-2">演示账号（点击快速填入，密码 123456）</p>
+                <div className="flex gap-2">
+                  {[
+                    { key: 'admin', label: '管理员', desc: '全部权限' },
+                    { key: 'operator', label: '运营人员', desc: '业务模块可写' },
+                    { key: 'viewer', label: '只读访客', desc: '仅只读' },
+                  ].map((acct) => (
+                    <button
+                      key={acct.key}
+                      type="button"
+                      onClick={() => { setUsername(acct.key); setPassword('123456') }}
+                      className={`flex-1 rounded-md border px-2 py-1.5 text-xs transition-colors cursor-pointer
+                        ${username === acct.key
+                          ? 'border-blue-400 bg-blue-50 text-blue-700'
+                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                    >
+                      <div className="font-medium">{acct.label}</div>
+                      <div className="text-[11px] opacity-70">{acct.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </form>
           </CardContent>
         </Card>

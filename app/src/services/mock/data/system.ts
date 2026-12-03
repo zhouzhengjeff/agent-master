@@ -1,6 +1,8 @@
 import type { User, Role, ApiKey, AuditLog, SystemAlert, SystemSettings } from '../../types/system';
+import { PERMISSION_CATALOG } from '../../../lib/permissions';
 
-// 用户Mock数据
+// 用户Mock数据（role 字段为角色编码，与 mockRoles 对应）
+// 演示账号三件套 admin / operator / viewer（PRD §10.4，密码 123456）
 export const mockUsers: User[] = [
   {
     id: 'user-001',
@@ -16,39 +18,39 @@ export const mockUsers: User[] = [
   },
   {
     id: 'user-002',
-    username: 'zhangsan',
-    email: 'zhangsan@example.com',
-    name: '张三',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
-    role: 'developer',
+    username: 'operator',
+    email: 'operator@example.com',
+    name: '运营人员',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=operator',
+    role: 'operator',
     status: 'active',
-    department: '研发部',
+    department: '运营部',
     lastLoginAt: '2024-02-07T09:15:00Z',
     createdAt: '2024-01-10T08:00:00Z',
   },
   {
     id: 'user-003',
-    username: 'lisi',
-    email: 'lisi@example.com',
-    name: '李四',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lisi',
-    role: 'operator',
+    username: 'viewer',
+    email: 'viewer@example.com',
+    name: '只读访客',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=viewer',
+    role: 'viewer',
     status: 'active',
-    department: '运营部',
+    department: '产品部',
     lastLoginAt: '2024-02-06T16:45:00Z',
     createdAt: '2024-01-15T10:30:00Z',
   },
   {
     id: 'user-004',
-    username: 'wangwu',
-    email: 'wangwu@example.com',
-    name: '王五',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wangwu',
-    role: 'viewer',
+    username: 'hr',
+    email: 'hr@example.com',
+    name: '人事专员',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=hr',
+    role: 'hr',
     status: 'active',
-    department: '产品部',
+    department: '人事部',
     lastLoginAt: '2024-02-07T08:20:00Z',
-    createdAt: '2024-01-20T14:00:00Z',
+    createdAt: '2024-02-01T14:00:00Z',
   },
   {
     id: 'user-005',
@@ -56,7 +58,7 @@ export const mockUsers: User[] = [
     email: 'zhaoliu@example.com',
     name: '赵六',
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhaoliu',
-    role: 'developer',
+    role: 'viewer',
     status: 'inactive',
     department: '研发部',
     lastLoginAt: '2024-01-25T11:30:00Z',
@@ -64,71 +66,60 @@ export const mockUsers: User[] = [
   },
 ];
 
-// 角色Mock数据
+// 角色Mock数据（对齐 PRD §6.1 预置角色 + §7.3 权限矩阵）
+// permissions 使用 `模块:操作` / `模块:*` 编码，与 lib/permissions.ts 目录一致
 export const mockRoles: Role[] = [
   {
     id: 'role-001',
     name: 'admin',
-    displayName: '系统管理员',
-    description: '拥有系统所有权限',
-    permissions: ['*'],
+    displayName: '管理员',
+    description: '系统所有者，拥有全部模块的通配权限，含系统管理',
+    permissions: [
+      'user:*', 'role:*', 'permission:*', 'provider:*', 'model:*',
+      'prompt:*', 'knowledge:*', 'tool:*', 'agent:*',
+    ],
     userCount: 1,
+    is_builtin: true,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: '2024-01-01T00:00:00Z',
   },
   {
     id: 'role-002',
-    name: 'developer',
-    displayName: '开发者',
-    description: '可以创建和管理Agent、模型、工具等',
-    permissions: [
-      'agent:read',
-      'agent:write',
-      'model:read',
-      'model:write',
-      'prompt:read',
-      'prompt:write',
-      'knowledge:read',
-      'knowledge:write',
-      'tool:read',
-      'tool:write',
-      'conversation:read',
-      'analytics:read',
-    ],
-    userCount: 5,
-    createdAt: '2024-01-01T00:00:00Z',
-    updatedAt: '2024-01-15T10:00:00Z',
-  },
-  {
-    id: 'role-003',
     name: 'operator',
     displayName: '运营人员',
-    description: '可以查看和使用Agent，管理知识库',
+    description: '日常业务操作：6 个业务模块可读写，无任何系统管理权限',
     permissions: [
-      'agent:read',
-      'agent:use',
-      'knowledge:read',
-      'knowledge:write',
-      'conversation:read',
-      'analytics:read',
+      'provider:*', 'model:*', 'prompt:*', 'knowledge:*', 'tool:*', 'agent:*',
     ],
     userCount: 8,
+    is_builtin: true,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: '2024-01-20T14:30:00Z',
   },
   {
-    id: 'role-004',
+    id: 'role-003',
     name: 'viewer',
-    displayName: '访客',
-    description: '只能查看基本信息',
+    displayName: '只读访客',
+    description: '观摩/审计视角：全部 9 个模块的 read 权限，无任何写权限',
     permissions: [
-      'agent:read',
-      'conversation:read',
-      'analytics:read',
+      'user:read', 'role:read', 'permission:read', 'provider:read', 'model:read',
+      'prompt:read', 'knowledge:read', 'tool:read', 'agent:read',
     ],
     userCount: 12,
+    is_builtin: true,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: '2024-01-01T00:00:00Z',
+  },
+  {
+    id: 'role-004',
+    name: 'hr',
+    displayName: '人事专员',
+    description: '自定义角色示例：仅用户模块权限（显式勾选，不使用通配，PRD §7.1）',
+    permissions: ['user:read', 'user:create', 'user:update', 'role:read'],
+    userCount: 2,
+    is_builtin: false,
+    createdAt: '2024-02-01T00:00:00Z',
+    updatedAt: '2024-02-01T00:00:00Z',
   },
 ];
 
@@ -354,31 +345,13 @@ export const mockSystemSettings: SystemSettings = {
   },
 };
 
-// 权限Mock数据
-export const mockPermissions = [
-  { id: 'perm-001', code: 'agent:read',       name: 'Agent查看',     description: '查看Agent列表和详情' },
-  { id: 'perm-002', code: 'agent:create',     name: 'Agent创建',     description: '创建新Agent' },
-  { id: 'perm-003', code: 'agent:update',     name: 'Agent编辑',     description: '编辑Agent配置' },
-  { id: 'perm-004', code: 'agent:delete',     name: 'Agent删除',     description: '删除Agent' },
-  { id: 'perm-005', code: 'agent:publish',    name: 'Agent发布',     description: '发布/下线Agent' },
-  { id: 'perm-006', code: 'model:read',       name: '模型查看',      description: '查看模型列表' },
-  { id: 'perm-007', code: 'model:create',     name: '模型创建',      description: '添加模型' },
-  { id: 'perm-008', code: 'model:update',     name: '模型编辑',      description: '编辑模型配置' },
-  { id: 'perm-009', code: 'model:delete',     name: '模型删除',      description: '删除模型' },
-  { id: 'perm-010', code: 'prompt:read',      name: 'Prompt查看',    description: '查看Prompt列表' },
-  { id: 'perm-011', code: 'prompt:create',    name: 'Prompt创建',    description: '创建Prompt' },
-  { id: 'perm-012', code: 'prompt:update',    name: 'Prompt编辑',    description: '编辑Prompt' },
-  { id: 'perm-013', code: 'prompt:delete',    name: 'Prompt删除',    description: '删除Prompt' },
-  { id: 'perm-014', code: 'knowledge:read',   name: '知识库查看',    description: '查看知识库' },
-  { id: 'perm-015', code: 'knowledge:create', name: '知识库创建',    description: '创建知识库' },
-  { id: 'perm-016', code: 'knowledge:update', name: '知识库编辑',    description: '编辑知识库' },
-  { id: 'perm-017', code: 'knowledge:delete', name: '知识库删除',    description: '删除知识库' },
-  { id: 'perm-018', code: 'tool:read',        name: '工具查看',      description: '查看工具列表' },
-  { id: 'perm-019', code: 'tool:create',      name: '工具创建',      description: '注册工具' },
-  { id: 'perm-020', code: 'tool:delete',      name: '工具删除',      description: '删除工具' },
-  { id: 'perm-021', code: 'conversation:read','name': '对话日志查看', description: '查看对话记录' },
-  { id: 'perm-022', code: 'analytics:read',   name: '数据统计查看',  description: '查看统计报表' },
-  { id: 'perm-023', code: 'system:user',      name: '用户管理',      description: '管理系统用户' },
-  { id: 'perm-024', code: 'system:role',      name: '角色管理',      description: '管理角色权限' },
-  { id: 'perm-025', code: 'system:settings',  name: '系统设置',      description: '修改系统配置' },
-];
+// 权限Mock数据：由前端权限目录（src/lib/permissions.ts，PRD §7.2）生成，
+// 51 个显式权限点 + 9 个模块通配 = 60 条，与后端权限表种子保持一致。
+export const mockPermissions = Object.entries(PERMISSION_CATALOG).map(([code, name], index) => ({
+  id: index + 1,
+  code,
+  name,
+  description: code.endsWith(':*')
+    ? `拥有 ${code.slice(0, -2)} 模块全部权限（含未来新增权限点）`
+    : null,
+}));

@@ -17,6 +17,8 @@ export interface BackendRole {
   code: string
   name: string
   description: string | null
+  /** 系统内置角色标记（PRD §7.3 / §19-6）；后端该字段落地前为 undefined */
+  is_builtin?: boolean
   permissions: BackendPermission[]
 }
 
@@ -44,7 +46,12 @@ export const apiSystemService = {
     return apiClient.get(`/users/${id}`)
   },
 
-  async createUser(data: { username: string; email: string; password: string }): Promise<BackendUser> {
+  /**
+   * 创建用户。
+   * role_ids 为 PRD §8.2 新增的可选字段（不传则后端默认分配内置 viewer）；
+   * 后端该字段尚未落地时会被 Pydantic 忽略，不影响创建。
+   */
+  async createUser(data: { username: string; email: string; password: string; role_ids?: number[] }): Promise<BackendUser> {
     return apiClient.post('/users', data)
   },
 

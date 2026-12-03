@@ -7,10 +7,13 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { agentService } from '@/services/agent';
 import type { AgentRead, AgentVersionRead } from '@/services/agent';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function AgentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission('agent:update');
   const [agent, setAgent] = useState<AgentRead | null>(null);
   const [versions, setVersions] = useState<AgentVersionRead[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,9 +77,12 @@ export default function AgentDetail() {
           <Badge variant={statusVariants[agent.status] ?? 'outline'}>
             {statusLabels[agent.status] ?? agent.status}
           </Badge>
+          {canUpdate && (
           <Button variant="outline" size="sm" onClick={() => navigate(`/agents/${id}/edit`)}>
             <Edit className="h-4 w-4 mr-2" />编辑
           </Button>
+          )}
+          {canUpdate && (
           <Button variant="outline" size="sm" onClick={handleToggleStatus}>
             {agent.status === 'active' ? (
               <><Pause className="h-4 w-4 mr-2" />停止</>
@@ -84,6 +90,7 @@ export default function AgentDetail() {
               <><Play className="h-4 w-4 mr-2" />启动</>
             )}
           </Button>
+          )}
         </div>
       </div>
 

@@ -1,13 +1,15 @@
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { 
-  Bot, 
-  Settings, 
-  Database, 
-  FileText, 
-  LayoutDashboard, 
-  Brain, 
-  Wrench, 
-  MessageSquare, 
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import PageGuard from '@/components/PageGuard'
+import {
+  Bot,
+  Settings,
+  Database,
+  FileText,
+  LayoutDashboard,
+  Brain,
+  Wrench,
+  MessageSquare,
   BarChart3,
   ChevronRight,
   ChevronDown,
@@ -24,35 +26,55 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useState } from 'react'
+import { usePermissions } from '@/hooks/usePermissions'
 
 export default function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [systemMenuOpen, setSystemMenuOpen] = useState(false)
+  const { user, hasPermission, hasModuleAccess } = usePermissions()
 
-  const menuItems = [
-    { path: '/', icon: LayoutDashboard, label: '工作台' },
-    { path: '/agents', icon: Bot, label: 'Agent管理' },
-    { path: '/models', icon: Brain, label: '模型管理' },
-    { path: '/prompts', icon: FileText, label: 'Prompt管理' },
-    { path: '/knowledge', icon: Database, label: '知识库' },
-    { path: '/tools', icon: Wrench, label: '工具管理' },
-    { path: '/conversations', icon: MessageSquare, label: '对话日志' },
-    { path: '/analytics', icon: BarChart3, label: '数据统计' },
+  // 菜单项：platform 模块项按 RBAC 过滤（PRD §9.2），工作台/对话日志/数据统计对全部登录用户可见
+  const platformMenu = [
+    { path: '/', icon: LayoutDashboard, label: '工作台', module: null as 'agent' | 'model' | 'prompt' | 'knowledge' | 'tool' | null },
+    { path: '/agents', icon: Bot, label: 'Agent管理', module: 'agent' as const },
+    { path: '/models', icon: Brain, label: '模型管理', module: 'model' as const },
+    { path: '/prompts', icon: FileText, label: 'Prompt管理', module: 'prompt' as const },
+    { path: '/knowledge', icon: Database, label: '知识库', module: 'knowledge' as const },
+    { path: '/tools', icon: Wrench, label: '工具管理', module: 'tool' as const },
+    { path: '/conversations', icon: MessageSquare, label: '对话日志', module: null },
+    { path: '/analytics', icon: BarChart3, label: '数据统计', module: null },
   ]
+  const menuItems = platformMenu.filter((item) => !item.module || hasModuleAccess(item.module))
 
+  // 系统管理子项：RBAC 三页按权限点过滤；非 RBAC 四页（API密钥/审计/告警/系统配置）
+  // 跟随组内 RBAC 权限判定——组不可见时连带隐藏（PRD §19-19）
+  const systemRbacVisible = hasModuleAccess('user') || hasModuleAccess('role') || hasModuleAccess('permission')
   const systemMenuItems = [
-    { path: '/system/users', label: '用户管理' },
-    { path: '/system/roles', label: '角色管理' },
-    { path: '/system/permissions', label: '权限管理' },
-    { path: '/system/api-keys', label: 'API密钥' },
-    { path: '/system/audit', label: '审计日志' },
-    { path: '/system/alerts', label: '告警规则' },
-    { path: '/system/settings', label: '系统配置' },
+    { path: '/system/users', label: '用户管理', permission: 'user:read' },
+    { path: '/system/roles', label: '角色管理', permission: 'role:read' },
+    { path: '/system/permissions', label: '权限管理', permission: 'permission:read' },
+    { path: '/system/api-keys', label: 'API密钥', permission: null },
+    { path: '/system/audit', label: '审计日志', permission: null },
+    { path: '/system/alerts', label: '告警规则', permission: null },
+    { path: '/system/settings', label: '系统配置', permission: null },
   ]
+    .filter((item) => item.permission === null || hasPermission(item.permission))
+    .map(({ path, label }) => ({ path, label }))
 
   const isSystemPath = location.pathname.startsWith('/system')
+
+  // 左下角用户信息：优先用 /auth/me 的真实用户，兜底读登录时写入的 user
+  const storedUserRaw = localStorage.getItem('user')
+  const storedUser: { username?: string; email?: string } = (() => {
+    try {
+      return storedUserRaw ? JSON.parse(storedUserRaw) : {}
+    } catch {
+      return {}
+    }
+  })()
+  const displayName = user?.username || storedUser.username || '用户'
+  const displayEmail = user?.email || storedUser.email || ''
 
   // 生成面包屑
   const getBreadcrumbs = () => {
@@ -129,7 +151,8 @@ export default function DashboardLayout() {
             )
           })}
           
-          {/* System Menu with Submenu */}
+          {/* System Menu with Submenu — 组可见性按组内 RBAC 权限判定（PRD §19-19） */}
+          {systemRbacVisible && (
           <div className="pt-4">
             <div className="text-xs font-semibold text-gray-400 px-3 mb-2">系统设置</div>
             <div>
@@ -179,6 +202,7 @@ export default function DashboardLayout() {
               )}
             </div>
           </div>
+          )}
         </nav>
 
         {/* User Area at Bottom */}
@@ -187,14 +211,14 @@ export default function DashboardLayout() {
             <DropdownMenuTrigger asChild>
               <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 cursor-pointer transition-all">
                 <Avatar className="h-9 w-9 border-2 border-gray-200">
-                  <AvatarImage src="https://api.dicebear.com/7.x/avataaars/svg?seed=admin" />
+                  <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${displayName}`} />
                   <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white">
-                    管
+                    {displayName.slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-900 truncate">管理员</div>
-                  <div className="text-xs text-gray-500 truncate">admin@example.com</div>
+                  <div className="text-sm font-medium text-gray-900 truncate">{displayName}</div>
+                  <div className="text-xs text-gray-500 truncate">{displayEmail}</div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-gray-400" />
               </div>
@@ -249,9 +273,9 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        {/* Main Content */}
+        {/* Main Content — PageGuard 做页面级 RBAC 校验（PRD §9.3） */}
         <main className="flex-1 overflow-auto bg-gray-50">
-          <Outlet />
+          <PageGuard />
         </main>
       </div>
     </div>

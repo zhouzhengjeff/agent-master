@@ -1,9 +1,12 @@
 from fastapi import Depends
 from fastapi.params import Query
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from src.infra.database import get_db
-from src.core.exceptions import BizException
-from src.utils.jwt_utils import verify_jwt, oauth2_scheme
+from src.core.exceptions import BizException, AuthError
+from src.utils.jwt_utils import verify_jwt
+from src.modules.role.model import Role
 from src.modules.user.model import User
 
 
@@ -11,26 +14,35 @@ from src.modules.user.model import User
 # 以后前端发送请求；
 # GET xxx
 # Authorization: Bearer <你的令牌>
+from src.utils.jwt_utils import oauth2_scheme  # noqa: E402
 
-# 根据 token 的用户id ，查询用户的详细信息（未来包含角色、权限等）
+# 根据 token 的用户id ，查询用户的详细信息（含角色与权限，供 RBAC 判定）
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    """从 JWT token 中解析当前登录用户，用于保护接口"""
+    """从 JWT token 中解析当前登录用户，用于保护接口
+
+    角色与权限用 selectinload 显式预加载：RBAC 判定链要读 user.roles[*].permissions，
+    单条带 eager-load 的查询即完成加载（PRD §14-1：每请求至多一次用户+角色+权限加载）。
+    不用 db.get()，避免对象命中身份映射缓存时权限集合未加载而触发同步懒加载。
+    """
     try:
-        print(f"前端传递的token: {token}")
         payload = verify_jwt(token)
         user_id = int(payload.get("sub"))
     except Exception as e:
-        print(f"token 校验失败: {token} 异常信息: {e}")
-        raise BizException(code=401, message="未登录或 token 已过期")
+        raise AuthError("未登录或 token 已过期")
 
-    user = await db.get(User, user_id)
+    stmt = (
+        select(User)
+        .options(selectinload(User.roles).selectinload(Role.permissions))
+        .where(User.id == user_id)
+    )
+    user = (await db.execute(stmt)).scalar_one_or_none()
     if not user:
-        raise BizException(code=401, message="用户不存在")
+        raise AuthError("用户不存在")
     if not user.is_active:
-        raise BizException(code=401, message="账号已被禁用")
+        raise AuthError("账号已被禁用")
 
     return user
 

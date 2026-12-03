@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台 · 辰光 Agent 平台（RBAC 原型）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/rbac.css">
+</head>
+<body>
+<div class="cg-app">
+  <aside class="cg-sidebar" id="cgSidebar"></aside>
+  <div class="cg-col">
+    <header class="cg-topbar" id="cgTopbar"></header>
+    <main class="cg-main" id="cgMain">
+
+      <div class="cg-page-head">
+        <div>
+          <h1>工作台</h1>
+          <p class="cg-desc" id="greeting"></p>
+        </div>
+        <div class="cg-actions" id="dashActions"></div>
+      </div>
+
+      <section class="cg-stat-grid" id="dashStats" aria-label="关键指标"></section>
+
+      <div style="display:grid; grid-template-columns: 1fr 320px; gap:16px;" id="dashCols">
+        <section class="cg-card">
+          <h2 style="font-size:15px; font-weight:600; margin-bottom:14px;">我的权限</h2>
+          <p style="color:var(--cg-tx-2); font-size:13px; margin-bottom:14px;">登录后由 <span class="cg-code">GET /api/v1/auth/me</span> 返回，前端据此渲染菜单、路由与按钮（PRD §9.1）。</p>
+          <div id="myRoles" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+          <div id="myPerms" style="margin-top:16px; display:flex; gap:7px; flex-wrap:wrap;"></div>
+        </section>
+
+        <section class="cg-card">
+          <h2 style="font-size:15px; font-weight:600; margin-bottom:14px;">平台概览</h2>
+          <ul style="list-style:none; font-size:13px; color:var(--cg-tx-2); line-height:2;">
+            <li>内置角色 <b style="color:var(--cg-tx)">3</b> · 自定义角色 <b style="color:var(--cg-tx)">1</b></li>
+            <li>权限点 <b style="color:var(--cg-tx)">51</b> · 模块通配 <b style="color:var(--cg-tx)">9</b></li>
+            <li>平台用户 <b style="color:var(--cg-tx)">7</b> · 超级管理员 <b style="color:var(--cg-tx)">1</b></li>
+          </ul>
+          <p style="margin-top:14px; font-size:12px; color:var(--cg-tx-3);">权限矩阵见「角色管理」，权限点目录见「权限管理」。</p>
+        </section>
+      </div>
+
+      <section style="margin-top:22px;">
+        <div class="cg-page-head" style="margin-bottom:12px;">
+          <div>
+            <h2 style="font-family:var(--cg-font-display); font-size:19px; font-weight:600;">最近更新的 Agent</h2>
+            <p class="cg-desc">工作台数据接口尚无后端，此处为原型模拟数据（PRD §8.1 中该路径返回 404）。</p>
+          </div>
+        </div>
+        <div class="cg-table-wrap">
+          <table class="cg-table">
+            <thead><tr><th>名称</th><th>模型</th><th>版本</th><th>状态</th><th>最近更新</th><th style="text-align:right;">操作</th></tr></thead>
+            <tbody id="agentRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/rbac.js"></script>
+<script>
+CG.init({ href: 'index.html', crumbs: ['工作台'] }, function () {
+  'use strict';
+  var s = CG.session();
+  var role = CG.roleByCode(s.roleCodes[0]);
+
+  document.getElementById('greeting').textContent =
+    s.name + '，你当前以「' + role.name + '」身份浏览' + (s.super ? '（超级管理员，拥有全部权限）' : '') + '。';
+
+  /* 我的权限 */
+  document.getElementById('myRoles').innerHTML = s.roleCodes.map(CG.roleChip).join('') +
+    (s.super ? '<span class="cg-badge cg-badge--builtin">超级管理员</span>' : '');
+
+  var chips = s.perms.map(function (p) {
+    var isWild = p.endsWith(':*');
+    return '<span class="cg-code" style="border-color:' + (isWild ? 'rgba(239,164,127,.4)' : 'var(--cg-line)') + '">' + CG.esc(p) + '</span>';
+  });
+  document.getElementById('myPerms').innerHTML = chips.join('') ||
+    '<span style="color:var(--cg-tx-3); font-size:13px;">该角色暂无权限点。</span>';
+
+  /* 统计卡片 */
+  var stats = [
+    { num: '6', label: 'Agent 总数', trend: '+2 本月' },
+    { num: '18', label: '在用模型', trend: '+1 本周' },
+    { num: '24', label: '知识库文档', trend: '+5 本周' },
+    { num: '1,286', label: '本月对话次数', trend: '−3.2%', down: true },
+  ];
+  document.getElementById('dashStats').innerHTML = stats.map(function (st) {
+    return '<div class="cg-card cg-stat"><div class="cg-stat-num">' + st.num + '</div>' +
+      '<div class="cg-stat-label">' + st.label + '</div>' +
+      '<div class="cg-stat-trend' + (st.down ? ' down' : '') + '">' + st.trend + '</div></div>';
+  }).join('');
+
+  /* 快捷入口按权限渲染（无 agent:create 则不出现） */
+  document.getElementById('dashActions').innerHTML =
+    CG.hasPerm('agent:create') ? '<a class="cg-btn cg-btn-primary" href="agents.html#new">新建 Agent</a>' :
+    '<span class="cg-badge cg-badge--off">你没有新建 Agent 的权限</span>';
+
+  /* Agent 列表：操作列按权限渲染（PRD §9.4） */
+  document.getElementById('agentRows').innerHTML = CG.AGENTS.map(function (a) {
+    var acts = [];
+    if (CG.hasPerm('agent:update')) acts.push('<button class="cg-btn" data-act="edit">编辑</button>');
+    if (CG.hasPerm('agent:delete')) acts.push('<button class="cg-btn cg-btn-danger" data-act="del">删除</button>');
+    if (!acts.length) acts.push('<span class="cg-muted">只读</span>');
+    return '<tr><td><div class="cg-strong">' + CG.esc(a.name) + '</div><div class="cg-muted">' + CG.esc(a.desc) + '</div></td>' +
+      '<td><span class="cg-code">' + a.model + '</span></td>' +
+      '<td>' + a.version + '</td>' +
+      '<td>' + (a.status === '运行中' ? '<span class="cg-badge cg-badge--ok">运行中</span>' : '<span class="cg-badge cg-badge--off">已停用</span>') + '</td>' +
+      '<td class="cg-muted">' + a.updated + '</td>' +
+      '<td><div class="cg-row-actions">' + acts.join('') + '</div></td></tr>';
+  }).join('');
+
+  document.getElementById('agentRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = btn.closest('tr');
+    var name = row.querySelector('.cg-strong').textContent;
+    if (btn.dataset.act === 'del') {
+      var m = CG.openModal(
+        '<h2>删除 Agent</h2><p class="cg-modal-sub">「' + CG.esc(name) + '」及其版本历史将被删除，无法恢复。</p>' +
+        '<div class="cg-modal-foot"><button class="cg-btn" data-close>取消</button>' +
+        '<button class="cg-btn cg-btn-danger" id="confirmDel">删除</button></div>');
+      m.el.querySelector('#confirmDel').addEventListener('click', function () {
+        m.close();
+        CG.toast('已删除「' + name + '」', 'ok');
+      });
+    } else {
+      CG.toast('进入「' + name + '」编辑页（原型未含该页）', 'ok');
+    }
+  });
+});
+</script>
+</body>
+</html>

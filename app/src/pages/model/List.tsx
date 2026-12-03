@@ -10,11 +10,18 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { modelService } from '@/services/model';
 import type { ModelRead } from '@/services/model';
 import Pagination from '@/components/Pagination';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const PAGE_SIZE = 5;
 
 export default function ModelList() {
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions();
+  // 模型写操作归 model:*；供应商入口归 provider:read（§9.4）
+  const canCreate = hasPermission('model:create');
+  const canUpdate = hasPermission('model:update');
+  const canDelete = hasPermission('model:delete');
+  const canProviderRead = hasPermission('provider:read');
   const [models, setModels] = useState<ModelRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -70,12 +77,16 @@ export default function ModelList() {
           <p className="text-muted-foreground mt-1">管理和配置AI模型</p>
         </div>
         <div className="flex gap-2">
+          {canProviderRead && (
           <Button variant="outline" onClick={() => navigate('/models/providers')}>
             <Settings className="mr-2 h-4 w-4" />供应商管理
           </Button>
+          )}
+          {canCreate && (
           <Button onClick={() => navigate('/models/create')}>
             <Plus className="mr-2 h-4 w-4" />添加模型
           </Button>
+          )}
         </div>
       </div>
 
@@ -147,15 +158,20 @@ export default function ModelList() {
                   <TableCell>{getStatusBadge(model.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => navigate(`/models/${model.id}/test`)}>
+                      {/* 连通性测试属只读类操作（权限目录无独立编码），随 model:read 展示 */}
+                      <Button variant="ghost" size="sm" title="连通性测试" onClick={() => navigate(`/models/${model.id}/test`)}>
                         <MessageSquare className="h-4 w-4" />
                       </Button>
+                      {canUpdate && (
                       <Button variant="ghost" size="sm" onClick={() => navigate(`/models/${model.id}/edit`)}>
                         <Settings className="h-4 w-4" />
                       </Button>
+                      )}
+                      {canDelete && (
                       <Button variant="ghost" size="sm" onClick={() => { setModelToDelete(model.id); setDeleteDialogOpen(true); }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

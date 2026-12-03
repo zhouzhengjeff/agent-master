@@ -10,11 +10,16 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { knowledgeService } from '@/services/knowledge';
 import type { KnowledgeBaseRead } from '@/services/knowledge';
 import Pagination from '@/components/Pagination';
+import { usePermissions } from '@/hooks/usePermissions';
 
 const PAGE_SIZE = 5;
 
 export default function KnowledgeList() {
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions();
+  const canCreate = hasPermission('knowledge:create');
+  const canUpdate = hasPermission('knowledge:update');
+  const canDelete = hasPermission('knowledge:delete');
   const [kbs, setKbs] = useState<KnowledgeBaseRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -74,9 +79,11 @@ export default function KnowledgeList() {
           <h1 className="text-3xl font-bold">知识库管理</h1>
           <p className="text-muted-foreground mt-1">管理RAG知识库和文档</p>
         </div>
+        {canCreate && (
         <Button onClick={() => navigate('/knowledge/create')}>
           <Plus className="h-4 w-4 mr-2" />创建知识库
         </Button>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -143,12 +150,16 @@ export default function KnowledgeList() {
                       <Button variant="ghost" size="sm" onClick={() => navigate(`/knowledge/${kb.id}`)}>
                         <FileText className="h-4 w-4" />
                       </Button>
+                      {canUpdate && (
                       <Button variant="ghost" size="sm" onClick={() => navigate(`/knowledge/${kb.id}`)}>
                         <Settings className="h-4 w-4" />
                       </Button>
+                      )}
+                      {canDelete && (
                       <Button variant="ghost" size="sm" onClick={() => { setKbToDelete(kb.id); setDeleteDialogOpen(true); }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

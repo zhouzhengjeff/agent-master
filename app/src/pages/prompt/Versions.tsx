@@ -7,10 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { promptService } from '@/services/prompt';
 import type { PromptVersionRead } from '@/services/prompt';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function PromptVersions() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = usePermissions();
+  const canRollback = hasPermission('prompt:rollback');
   const [versions, setVersions] = useState<PromptVersionRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [rolling, setRolling] = useState<number | null>(null);
@@ -90,7 +93,7 @@ export default function PromptVersions() {
                         {v.is_current ? <Badge>当前</Badge> : <Badge variant="outline">历史</Badge>}
                       </TableCell>
                       <TableCell>
-                        {!v.is_current && (
+                        {!v.is_current && canRollback && (
                           <Button
                             variant="ghost"
                             size="sm"

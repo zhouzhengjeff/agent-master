@@ -1,0 +1,553 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt 管理 — 辰光Agent平台</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#00288E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E40AF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#525C87',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C3CCFE',
+        'light-on-secondary-container': '#1A234A',
+        'light-tertiary': '#611E00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#872D00',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF8FF',
+        'light-on-background': '#1A1B22',
+        'light-surface': '#FBF8FF',
+        'light-surface-dim': '#DAD9E3',
+        'light-surface-bright': '#FBF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F2FC',
+        'light-surface-container': '#EEEDF7',
+        'light-surface-container-high': '#E8E7F1',
+        'light-surface-container-highest': '#E3E1EB',
+        'light-on-surface': '#1A1B22',
+        'light-surface-variant': '#E1E1F2',
+        'light-on-surface-variant': '#444653',
+        'light-outline': '#757684',
+        'light-outline-variant': '#C4C5D5',
+        'light-inverse-surface': '#2F3037',
+        'light-inverse-on-surface': '#F1F0FA',
+        'light-inverse-primary': '#B8C4FF',
+        'dark-primary': '#B8C4FF',
+        'dark-on-primary': '#002584',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#BBC4F6',
+        'dark-on-secondary': '#242E56',
+        'dark-secondary-container': '#3B446E',
+        'dark-on-secondary-container': '#E0E5FF',
+        'dark-tertiary': '#FFB59A',
+        'dark-on-tertiary': '#5A1B00',
+        'dark-tertiary-container': '#872D00',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#12131A',
+        'dark-on-background': '#E3E1EB',
+        'dark-surface': '#12131A',
+        'dark-surface-dim': '#12131A',
+        'dark-surface-bright': '#383940',
+        'dark-surface-container-lowest': '#0D0E14',
+        'dark-surface-container-low': '#1A1B22',
+        'dark-surface-container': '#1E1F26',
+        'dark-surface-container-high': '#282A31',
+        'dark-surface-container-highest': '#33343C',
+        'dark-on-surface': '#E3E1EB',
+        'dark-surface-variant': '#444653',
+        'dark-on-surface-variant': '#C4C5D5',
+        'dark-outline': '#8E909F',
+        'dark-outline-variant': '#444653',
+        'dark-inverse-surface': '#E3E1EB',
+        'dark-inverse-on-surface': '#2F3037',
+        'dark-inverse-primary': '#3755C3',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Radio Canada Big"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Sidebar Shell (Verbatim Parity) -->
+    <aside id="app-sidebar" class="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between min-h-0 lg:min-h-[1024px]" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="p-gutter-md flex flex-col gap-gutter-lg">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">wb_twilight</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">辰光Agent平台</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">V3.0 RBAC</span>
+            </div>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container" aria-label="切换导航菜单">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav id="sidebar-nav" aria-label="主导航" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">space_dashboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">工作台</span>
+          </a>
+
+          <div class="pt-gutter-sm pb-gutter-xs px-gutter-sm">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AI 业务能力</span>
+          </div>
+
+          <a href="../agent-management/AgentManagement.html" data-module="agent" class="nav-item flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">smart_toy</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Agent 管理</span>
+          </a>
+          <a href="#models" data-module="model" class="nav-item flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hub</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">模型与供应商</span>
+          </a>
+          <a href="PromptManagement.html" aria-current="page" data-module="prompt" class="nav-item flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">terminal</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Prompt 管理</span>
+          </a>
+          <a href="../knowledge-management/KnowledgeManagement.html" data-module="knowledge" class="nav-item flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">library_books</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">知识库管理</span>
+          </a>
+          <a href="#tools" data-module="tool" class="nav-item flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">build</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">工具管理</span>
+          </a>
+
+          <div class="pt-gutter-sm pb-gutter-xs px-gutter-sm">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">观测与分析</span>
+          </div>
+
+          <a href="#conversations" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">对话日志</span>
+            </span>
+          </a>
+          <a href="#analytics" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">数据统计</span>
+            </span>
+          </a>
+
+          <div id="system-nav-group" class="flex flex-col gap-gutter-xs">
+            <div class="pt-gutter-sm pb-gutter-xs px-gutter-sm flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">系统管理</span>
+              <span id="readonly-system-tag" class="hidden font-label text-label-sm text-on-warning-container bg-warning-container px-gutter-xs rounded-sm" data-design-text-token="label-sm">只读</span>
+            </div>
+            <a href="../rbac-user-management/UserManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">用户管理</span>
+            </a>
+            <a href="../rbac-role-management/RoleManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">角色管理</span>
+            </a>
+            <a href="#permissions" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">key</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">权限管理</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Current User Block -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div id="user-avatar" class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-sm">
+            运
+          </div>
+          <div class="flex flex-col">
+            <span id="user-name" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">operator</span>
+            <span id="user-role-label" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">运营人员 · 业务通配</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">unfold_more</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Shell Header -->
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <nav aria-label="面包屑" class="flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">AI 业务能力</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Prompt 工程与版本管理</span>
+        </nav>
+
+        <!-- Role Perspective Switcher -->
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">演示视角：</span>
+          <div class="inline-flex rounded bg-light-surface-container p-gutter-xs gap-gutter-xs" role="group" aria-label="切换演示角色视角">
+            <button type="button" onclick="switchPerspective(&#39;admin&#39;)" id="btn-persp-admin" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">admin 管理员</span>
+            </button>
+            <button type="button" onclick="switchPerspective(&#39;operator&#39;)" id="btn-persp-operator" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary font-label text-label-sm transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">operator 运营</span>
+            </button>
+            <button type="button" onclick="switchPerspective(&#39;viewer&#39;)" id="btn-persp-viewer" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">viewer 只读</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+        <!-- Page Title & Primary Action -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Prompt 管理</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+              统一管理结构化变量 Schema、版本快照发布与一键回滚，确保 Agent 行为可追溯。
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm" id="prompt-write-wrapper">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">新建 Prompt</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top Metrics Row -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">Prompt 模板总数</h2>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">terminal</span>
+            </header>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-display text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">4</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">3 个已发布 · 1 个草稿态</span>
+            </div>
+          </article>
+
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">累计版本快照</h2>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">history</span>
+            </header>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-display text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">19</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">支持任意历史版本回滚</span>
+            </div>
+          </article>
+
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">当前 RBAC 权限</h2>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">shield_person</span>
+            </header>
+            <div class="flex items-center gap-gutter-sm">
+              <code id="prompt-perm-badge" class="font-mono text-headline-md text-light-primary" data-design-text-token="headline-md">prompt:*</code>
+              <span id="prompt-perm-desc" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">可编辑、发布、回滚与删除</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Prompt Data Table -->
+        <!-- COMPONENT: table-interactive -->
+        <section data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                    <span data-design-text-token="label-sm">模板名称</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                    <span data-design-text-token="label-sm">变量 Schema</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                    <span data-design-text-token="label-sm">当前版本</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                    <span data-design-text-token="label-sm">发布状态</span>
+                  </th>
+                  <th scope="col" id="prompt-actions-col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right">
+                    <span data-design-text-token="label-sm">操作</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">智能客服通用系统提示词</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">约束回复引用知识库来源，禁止编造价格与交期</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-wrap gap-gutter-xs">
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{context}}</code>
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{user_query}}</code>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <code class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">v2.3</code>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">已发布</span>
+                    </span>
+                  </td>
+                  <td class="prompt-row-actions px-gutter-md py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-sm">
+                      <button type="button" class="font-label text-label-lg text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">编辑</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap"><span data-design-text-token="label-lg">回滚</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-error hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">删除</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">法务合同风险识别模板</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">按 JSON Schema 输出违约金比例、管辖法院与保密期限</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-wrap gap-gutter-xs">
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{contract_text}}</code>
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{risk_level}}</code>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <code class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">v1.4</code>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">已发布</span>
+                    </span>
+                  </td>
+                  <td class="prompt-row-actions px-gutter-md py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-sm">
+                      <button type="button" class="font-label text-label-lg text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">编辑</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap"><span data-design-text-token="label-lg">回滚</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-error hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">删除</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">FastAPI 安全审计指令</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">核查路由是否声明 require_permission 与默认拒绝规则</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-wrap gap-gutter-xs">
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{diff_patch}}</code>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <code class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">v1.1</code>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-success-container text-on-success-container">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">已发布</span>
+                    </span>
+                  </td>
+                  <td class="prompt-row-actions px-gutter-md py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-sm">
+                      <button type="button" class="font-label text-label-lg text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">编辑</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap"><span data-design-text-token="label-lg">回滚</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-error hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">删除</span></button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">差旅发票合规核验模板</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">比对报销单据与 2026 财务制度 V4 预算科目</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-wrap gap-gutter-xs">
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{invoice_json}}</code>
+                      <code class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-xs py-0.5 rounded-sm" data-design-text-token="mono-sm">{{policy_rules}}</code>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <code class="font-mono text-mono-sm text-light-primary bg-light-surface-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums" data-design-text-token="mono-sm">v0.8</code>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">草稿</span>
+                    </span>
+                  </td>
+                  <td class="prompt-row-actions px-gutter-md py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-sm">
+                      <button type="button" class="font-label text-label-lg text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">发布</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap"><span data-design-text-token="label-lg">编辑</span></button>
+                      <button type="button" class="font-label text-label-lg text-light-error hover:underline whitespace-nowrap"><span data-design-text-token="label-lg">删除</span></button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function switchPerspective(persp) {
+      ['admin', 'operator', 'viewer'].forEach(p => {
+        const btn = document.getElementById('btn-persp-' + p);
+        if (p === persp) {
+          btn.className = 'px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary font-label text-label-sm transition-colors duration-state-change';
+        } else {
+          btn.className = 'px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change';
+        }
+      });
+
+      const sysGroup = document.getElementById('system-nav-group');
+      const readonlyTag = document.getElementById('readonly-system-tag');
+      const writeWrapper = document.getElementById('prompt-write-wrapper');
+      const actionsCol = document.getElementById('prompt-actions-col');
+      const rowActions = document.querySelectorAll('.prompt-row-actions');
+      const permBadge = document.getElementById('prompt-perm-badge');
+      const permDesc = document.getElementById('prompt-perm-desc');
+
+      if (persp === 'operator') {
+        sysGroup.classList.add('hidden');
+        writeWrapper.classList.remove('hidden');
+        actionsCol.classList.remove('hidden');
+        rowActions.forEach(el => el.classList.remove('hidden'));
+        permBadge.textContent = 'prompt:*';
+        permDesc.textContent = '可编辑、发布、回滚与删除';
+        document.getElementById('user-avatar').textContent = '运';
+        document.getElementById('user-name').textContent = 'operator';
+        document.getElementById('user-role-label').textContent = '运营人员 · 业务通配';
+      } else if (persp === 'viewer') {
+        sysGroup.classList.remove('hidden');
+        readonlyTag.classList.remove('hidden');
+        writeWrapper.classList.add('hidden');
+        actionsCol.classList.add('hidden');
+        rowActions.forEach(el => el.classList.add('hidden'));
+        permBadge.textContent = 'prompt:read';
+        permDesc.textContent = '仅可查看模板与历史版本';
+        document.getElementById('user-avatar').textContent = '访';
+        document.getElementById('user-name').textContent = 'viewer';
+        document.getElementById('user-role-label').textContent = '只读访客 · 全模块只读';
+      } else {
+        sysGroup.classList.remove('hidden');
+        readonlyTag.classList.add('hidden');
+        writeWrapper.classList.remove('hidden');
+        actionsCol.classList.remove('hidden');
+        rowActions.forEach(el => el.classList.remove('hidden'));
+        permBadge.textContent = 'prompt:*';
+        permDesc.textContent = '超级管理员 · 全量控制权限';
+        document.getElementById('user-avatar').textContent = '管';
+        document.getElementById('user-name').textContent = 'admin';
+        document.getElementById('user-role-label').textContent = '管理员 · 超级权限';
+      }
+    }
+
+    switchPerspective('operator');
+  </script>
+
+
+</body></html>

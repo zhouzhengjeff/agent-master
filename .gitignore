@@ -139,6 +139,13 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
+# Node dependencies (docs/implments/ppt 等本地脚本的依赖)
+node_modules/
+
+# Tool scratch output
+.playwright-mcp/
+.tmp_dbtest/
+
 # Claude Code
 settings.json
 settings.local.json

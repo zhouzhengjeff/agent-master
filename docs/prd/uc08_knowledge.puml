@@ -1,0 +1,13 @@
+@startuml
+start
+:用户访问 /knowledge-bases 端点;
+:系统解析 token 并检查 knowledge:* 权限;
+if (有权限) then yes
+  :返回知识库列表;
+  :用户可新建/编辑/删除知识库;
+  :配置分段管理参数;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop
+@enduml

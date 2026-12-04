@@ -1,0 +1,14 @@
+@startuml
+start
+:用户访问 /knowledge-bases/{kb}/documents 端点;
+:系统解析 token 并检查 knowledge:upload 权限;
+if (有权限) then yes
+  :上传文档文件;
+  :文件存入 MinIO 存储;
+  :触发分段处理或重试机制;
+  :返回上传成功状态;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop
+@enduml

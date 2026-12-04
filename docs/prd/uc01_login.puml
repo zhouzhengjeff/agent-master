@@ -1,0 +1,19 @@
+# @docs/prd/uc01_login.puml
+@startuml
+start
+:进入登录页面;
+:输入用户名和密码;
+:输入验证码;
+if (验证码正确?) then yes
+  :验证用户名和密码;
+  if (登录成功?) then yes
+    :生成 token;
+    :跳转到仪表盘;
+  else (登录失败)
+    :显示错误信息;
+  endif
+else (验证码错误)
+  :提示验证码错误;
+endif
+stop
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+start
+:用户访问 /permissions 端点;
+:系统解析 token 并检查 permission:* 权限;
+if (有权限) then yes
+  :返回权限点列表和详情;
+  :用户可创建/编辑/删除权限点;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop

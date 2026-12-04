@@ -1,0 +1,11 @@
+@startuml
+start
+:用户访问 /agents/{id}/versions 端点;
+:系统解析 token 并检查 agent:publish/agent:rollback 权限;
+if (有权限) then yes
+  :返回版本列表;
+  :用户可发布或回滚到指定版本;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop

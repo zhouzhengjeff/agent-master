@@ -1,0 +1,13 @@
+@startuml
+start
+:用户访问 /tools 端点;
+:系统解析 token 并检查 tool:* 权限;
+if (有权限) then yes
+  :返回工具列表;
+  :用户可新建/编辑/删除工具;
+  :启用或禁用工具;
+  :执行工具连接测试;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop

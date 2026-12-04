@@ -1,0 +1,12 @@
+# @docs/prd/uc03_me.puml
+@startuml
+start
+:用户访问 /auth/me 端点;
+:系统解析 JWT token;
+:查询当前用户的角色和权限集合;
+if (用户有效) then yes
+  :返回用户身份信息，包含角色和权限集合
+else (用户无效)
+  :返回 401 未授权
+endif
+stop

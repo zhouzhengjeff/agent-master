@@ -1,0 +1,8 @@
+@startuml
+start
+:请求验证码;
+:生成 4 位随机字符 + UUID key;
+:存入缓存（5 分钟过期）;
+:返回 base64 图片 + key;
+stop
+@enduml

@@ -1,0 +1,13 @@
+# @docs/prd/uc06_model.puml
+@startuml
+start
+:用户访问 /models 端点;
+:系统解析 token 并检查 model:* 权限;
+if (有权限) then yes
+  :返回模型列表和搜索结果;
+  :用户可新建/编辑/删除模型;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop
+@enduml

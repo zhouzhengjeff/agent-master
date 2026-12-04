@@ -1,0 +1,15 @@
+# @docs/prd/uc07_prompt.puml
+@startuml
+start
+:用户访问 /prompts 端点;
+:系统解析 token 并检查 prompt:* 权限;
+if (有权限) then yes
+  :返回 prompt 列表或详情;
+  :用户可新建/编辑/删除 prompt;
+  :用户可发布/回滚 prompt;
+  :用户可测试 prompt;
+else (无权限)
+  :返回 403 禁止访问;
+endif
+stop
+@enduml
